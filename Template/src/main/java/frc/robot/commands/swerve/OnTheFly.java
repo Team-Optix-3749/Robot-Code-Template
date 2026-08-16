@@ -17,7 +17,7 @@ import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.Robot;
-import frc.robot.config.SwerveConfig;
+import frc.robot.subsystems.swerve.SwerveConstants;
 import frc.robot.subsystems.swerve.ToPos;
 
 /**
@@ -80,10 +80,10 @@ public class OnTheFly extends Command {
                     Robot.swerve.getPose(), // Current robot position
                     createApproachPoint(pose), // Intermediate approach point
                     pose, // Final target position
-                    SwerveConfig.Control.MAX_VELOCITY.in(MetersPerSecond), // Max driving speed
-                    SwerveConfig.Control.MAX_ACCEL.in(MetersPerSecondPerSecond), // Max acceleration
-                    SwerveConfig.Control.MAX_ANGULAR_VELOCITY.in(RadiansPerSecond), // Max angular speed
-                    SwerveConfig.Control.MAX_ANGULAR_ACCEL.in(RadiansPerSecondPerSecond) // Max angular
+                    SwerveConstants.Control.MAX_VELOCITY.in(MetersPerSecond), // Max driving speed
+                    SwerveConstants.Control.MAX_ACCEL.in(MetersPerSecondPerSecond), // Max acceleration
+                    SwerveConstants.Control.MAX_ANGULAR_VELOCITY.in(RadiansPerSecond), // Max angular speed
+                    SwerveConstants.Control.MAX_ANGULAR_ACCEL.in(RadiansPerSecondPerSecond) // Max angular
             // acceleration
             );
             // System.out.println("path generation took: " + debugTimer.get());

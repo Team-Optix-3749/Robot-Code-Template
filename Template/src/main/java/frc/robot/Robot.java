@@ -20,12 +20,11 @@ import edu.wpi.first.wpilibj.simulation.DriverStationSim;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
+import frc.robot.RobotConfig.RobotType;
+import frc.robot.buttons.ButtonBindings;
 import frc.robot.commands.auto.AutoUtils;
-import frc.robot.config.RobotConfig;
-import frc.robot.config.RobotConfig.RobotType;
 import frc.robot.subsystems.ExampleElevator.ExampleElevator;
 import frc.robot.subsystems.swerve.Swerve;
-import frc.robot.config.ButtonBindings;
 import frc.robot.utils.MiscUtils;
 import frc.robot.utils.OptixSpark;
 

@@ -8,8 +8,8 @@ import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.wpilibj.simulation.SingleJointedArmSim;
-import frc.robot.config.ExampleArmConfig;
-import frc.robot.config.RobotConfig;
+import frc.robot.subsystems.ExampleArm.ArmConstants;
+import frc.robot.RobotConfig;
 import frc.robot.subsystems.ExampleArm.ArmDataAutoLogged;
 import frc.robot.subsystems.ExampleArm.ArmIO;
 import frc.robot.utils.MiscUtils;
@@ -22,13 +22,13 @@ public class ArmSim implements ArmIO {
     // this has a new MOI parameter, just go ask build for it. It basically
     // describes how hard an arm is to rotate
     private final SingleJointedArmSim armSystemSim = new SingleJointedArmSim(DCMotor.getNEO(1),
-            ExampleArmConfig.ArmSpecs.GEARING,
+            ArmConstants.ArmSpecs.GEARING,
             0.05,
-            ExampleArmConfig.ArmSpecs.ARM_LENGTH_M,
-            ExampleArmConfig.ArmSpecs.MIN_ANGLE.getRadians(),
-            ExampleArmConfig.ArmSpecs.MAX_ANGLE.getRadians(),
-            ExampleArmConfig.ArmSpecs.SIMULATE_GRAVITY,
-            ExampleArmConfig.ArmSpecs.START_ANGLE.getRadians());
+            ArmConstants.ArmSpecs.ARM_LENGTH_M,
+            ArmConstants.ArmSpecs.MIN_ANGLE.getRadians(),
+            ArmConstants.ArmSpecs.MAX_ANGLE.getRadians(),
+            ArmConstants.ArmSpecs.SIMULATE_GRAVITY,
+            ArmConstants.ArmSpecs.START_ANGLE.getRadians());
 
     private ArmDataAutoLogged data;
 

@@ -15,11 +15,10 @@ import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.trajectory.TrapezoidProfile.Constraints;
 import edu.wpi.first.math.trajectory.TrapezoidProfile.State;
-import frc.robot.config.ExampleArmConfig.ArmControl;
-import frc.robot.config.ExampleArmConfig.ArmStates;
-import frc.robot.config.ExampleArmConfig;
-import frc.robot.config.RobotConfig;
-import frc.robot.config.RobotConfig.RobotType;
+import frc.robot.subsystems.ExampleArm.ArmConstants.ArmControl;
+import frc.robot.subsystems.ExampleArm.ArmConstants.ArmStates;
+import frc.robot.RobotConfig;
+import frc.robot.RobotConfig.RobotType;
 import frc.robot.subsystems.ExampleArm.ArmIO.ArmData;
 import frc.robot.subsystems.ExampleArm.real.ArmReal;
 import frc.robot.subsystems.ExampleArm.sim.ArmSim;
@@ -32,7 +31,7 @@ public class ExampleArm {
 
     /* next comes open/closed loop controllers such as pid and ff */
     // only reason for this is because its more readable
-    MiscUtils.ControlConfig config = ExampleArmConfig.ArmControl.CONTROL_CONFIG.get();
+    MiscUtils.ControlConfig config = ArmConstants.ArmControl.CONTROL_CONFIG.get();
 
     ArmFeedforward feedforward = new ArmFeedforward(config.kS, config.kG, config.kV, config.kA);
     ProfiledPIDController profile = new ProfiledPIDController(config.kP, config.kI, config.kD,

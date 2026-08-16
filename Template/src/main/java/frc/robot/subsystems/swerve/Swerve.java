@@ -21,12 +21,11 @@ import frc.robot.subsystems.swerve.gyro.GyroDataAutoLogged;
 import frc.robot.subsystems.swerve.gyro.GyroIO;
 import frc.robot.subsystems.swerve.gyro.GyroSim;
 import frc.robot.subsystems.swerve.gyro.PigeonGyro;
-import frc.robot.config.RobotConfig.RobotType;
-import frc.robot.config.SwerveConfig;
+import frc.robot.RobotConfig.RobotType;
 import frc.robot.utils.MiscUtils;
-import frc.robot.config.SwerveConfig.Control;
-import frc.robot.config.SwerveConfig.Drivetrain;
-import frc.robot.config.SwerveConfig.PoseEstimator;
+import frc.robot.subsystems.swerve.SwerveConstants.Control;
+import frc.robot.subsystems.swerve.SwerveConstants.Drivetrain;
+import frc.robot.subsystems.swerve.SwerveConstants.PoseEstimator;
 
 /**
  * Subsystem class for swerve drive, used to manage four swerve
@@ -50,14 +49,14 @@ public class Swerve extends SubsystemBase {
   private double lastEncoderSyncTime = -1.0;
 
   private final ProfiledPIDController autoXController = new ProfiledPIDController(
-      SwerveConfig.Control.TRANSLATE_PID[0], SwerveConfig.Control.TRANSLATE_PID[1],
-      SwerveConfig.Control.TRANSLATE_PID[2], Control.TRANSLATE_CONSTRAINTS);
+      SwerveConstants.Control.TRANSLATE_PID[0], SwerveConstants.Control.TRANSLATE_PID[1],
+      SwerveConstants.Control.TRANSLATE_PID[2], Control.TRANSLATE_CONSTRAINTS);
   private final ProfiledPIDController autoYController = new ProfiledPIDController(
-      SwerveConfig.Control.TRANSLATE_PID[0], SwerveConfig.Control.TRANSLATE_PID[1],
-      SwerveConfig.Control.TRANSLATE_PID[2], Control.TRANSLATE_CONSTRAINTS);
+      SwerveConstants.Control.TRANSLATE_PID[0], SwerveConstants.Control.TRANSLATE_PID[1],
+      SwerveConstants.Control.TRANSLATE_PID[2], Control.TRANSLATE_CONSTRAINTS);
   private final ProfiledPIDController autoTurnController = new ProfiledPIDController(
-      SwerveConfig.Control.ROTATE_PID[0], SwerveConfig.Control.ROTATE_PID[1],
-      SwerveConfig.Control.ROTATE_PID[2], Control.ROTATE_CONSTRAINTS);
+      SwerveConstants.Control.ROTATE_PID[0], SwerveConstants.Control.ROTATE_PID[1],
+      SwerveConstants.Control.ROTATE_PID[2], Control.ROTATE_CONSTRAINTS);
 
   public Swerve() {
     RobotType robotType = MiscUtils.getRobotType();

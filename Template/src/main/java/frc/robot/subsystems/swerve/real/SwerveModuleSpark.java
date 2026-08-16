@@ -7,8 +7,8 @@ import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
 
 import edu.wpi.first.units.Measure.*;
 
-import frc.robot.config.RobotConfig;
-import frc.robot.config.RobotConfig.CAN;
+import frc.robot.RobotConfig;
+import frc.robot.RobotConfig.CAN;
 import frc.robot.utils.MiscUtils;
 import frc.robot.utils.OptixSpark;
 
@@ -18,10 +18,10 @@ import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.Rotation2d;
 import frc.robot.subsystems.swerve.SwerveModuleDataAutoLogged;
-import frc.robot.config.SwerveConfig;
+import frc.robot.subsystems.swerve.SwerveConstants;
 import frc.robot.subsystems.swerve.SwerveModuleIO;
-import frc.robot.config.SwerveConfig.Drivetrain;
-import frc.robot.config.SwerveConfig.Motor;
+import frc.robot.subsystems.swerve.SwerveConstants.Drivetrain;
+import frc.robot.subsystems.swerve.SwerveConstants.Motor;
 
 public class SwerveModuleSpark implements SwerveModuleIO {
     private final SwerveModuleDataAutoLogged data;
@@ -44,12 +44,12 @@ public class SwerveModuleSpark implements SwerveModuleIO {
                 .setPositionConversionFactor((Math.PI * Drivetrain.WHEEL_DIAMETER.in(Meters) / Motor.DRIVE_GEARING))
                 .setVelocityConversionFactor(
                         (Math.PI * Drivetrain.WHEEL_DIAMETER.in(Meters) / (60 * Motor.DRIVE_GEARING)))
-                .setSmartCurrentLimit(SwerveConfig.Motor.STALL_CURRENT, SwerveConfig.Motor.FREE_CURRENT)
+                .setSmartCurrentLimit(SwerveConstants.Motor.STALL_CURRENT, SwerveConstants.Motor.FREE_CURRENT)
                 .setIdleMode(IdleMode.kBrake);
         turn
                 .setPositionConversionFactor((2.0 * Math.PI) / Motor.TURN_GEARING)
                 .setVelocityConversionFactor(2.0 * Math.PI / (Motor.TURN_GEARING * 60))
-                .setSmartCurrentLimit(SwerveConfig.Motor.STALL_CURRENT, SwerveConfig.Motor.FREE_CURRENT)
+                .setSmartCurrentLimit(SwerveConstants.Motor.STALL_CURRENT, SwerveConstants.Motor.FREE_CURRENT)
                 .setIdleMode(IdleMode.kBrake)
                 .setPositionWrapping(-Math.PI, Math.PI);
 

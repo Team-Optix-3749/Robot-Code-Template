@@ -4,7 +4,7 @@ import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.wpilibj.Timer;
 import frc.robot.Robot;
-import frc.robot.config.RobotConfig;
+import frc.robot.RobotConfig;
 
 /**
  * Simulation implementation for a gyroscope.

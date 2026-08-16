@@ -12,9 +12,9 @@ import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.simulation.ElevatorSim;
-import frc.robot.config.ExampleElevatorConfig;
-import frc.robot.config.RobotConfig;
-import frc.robot.config.RobotConfig.General;
+import frc.robot.subsystems.ExampleElevator.ElevatorConstants;
+import frc.robot.RobotConfig;
+import frc.robot.RobotConfig.General;
 import frc.robot.subsystems.ExampleElevator.ElevatorDataAutoLogged;
 import frc.robot.subsystems.ExampleElevator.ElevatorIO;
 import frc.robot.utils.MiscUtils;
@@ -26,13 +26,13 @@ import frc.robot.utils.MiscUtils;
 public class ElevatorSiml implements ElevatorIO {
     private final ElevatorSim elevatorSimSystem = new ElevatorSim(
             DCMotor.getNEO(2),
-            ExampleElevatorConfig.ElevatorSpecs.GEARING,
-            ExampleElevatorConfig.ElevatorSpecs.CARRIAGE_MASS.in(Kilograms),
-            ExampleElevatorConfig.ElevatorSpecs.DRUM_RADIUS.in(Meters),
-            ExampleElevatorConfig.ElevatorSpecs.MIN_HEIGHT.in(Meters),
-            ExampleElevatorConfig.ElevatorSpecs.MAX_HEIGHT.in(Meters),
+            ElevatorConstants.ElevatorSpecs.GEARING,
+            ElevatorConstants.ElevatorSpecs.CARRIAGE_MASS.in(Kilograms),
+            ElevatorConstants.ElevatorSpecs.DRUM_RADIUS.in(Meters),
+            ElevatorConstants.ElevatorSpecs.MIN_HEIGHT.in(Meters),
+            ElevatorConstants.ElevatorSpecs.MAX_HEIGHT.in(Meters),
             true,
-            ExampleElevatorConfig.ElevatorSpecs.STARTING_HEIGHT.in(Meters));
+            ElevatorConstants.ElevatorSpecs.STARTING_HEIGHT.in(Meters));
 
     /**
      * This is our {@link ElevatorData} instance that we will update with data
@@ -84,7 +84,7 @@ public class ElevatorSiml implements ElevatorIO {
         elevatorSimSystem.update(RobotConfig.General.NOMINAL_LOOP_TIME_S);
 
         data.height = Meters.of(elevatorSimSystem.getPositionMeters() +
-                ExampleElevatorConfig.ElevatorSpecs.MOUNT_OFFSET.getY());
+                ElevatorConstants.ElevatorSpecs.MOUNT_OFFSET.getY());
         data.velocity = MetersPerSecond.of(elevatorSimSystem.getVelocityMetersPerSecond());
 
         // The following data is not useful in simulation:

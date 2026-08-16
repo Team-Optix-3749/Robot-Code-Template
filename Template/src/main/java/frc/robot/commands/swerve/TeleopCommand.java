@@ -9,8 +9,8 @@ import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.Robot;
-import frc.robot.config.SwerveConfig;
-import frc.robot.config.RobotConfig.Input;
+import frc.robot.subsystems.swerve.SwerveConstants;
+import frc.robot.RobotConfig.Input;
 import frc.robot.utils.MiscUtils;
 
 /**
@@ -52,10 +52,10 @@ public class TeleopCommand extends Command {
       yInput /= magnitude;
     }
 
-    double vx = xInput * SwerveConfig.Control.MAX_VELOCITY.in(MetersPerSecond) * SwerveConfig.Control.SPEED_SCALE;
-    double vy = yInput * SwerveConfig.Control.MAX_VELOCITY.in(MetersPerSecond) * SwerveConfig.Control.SPEED_SCALE;
-    double omega = omegaInput * SwerveConfig.Control.MAX_ANGULAR_VELOCITY.in(RadiansPerSecond)
-        * SwerveConfig.Control.SPEED_SCALE;
+    double vx = xInput * SwerveConstants.Control.MAX_VELOCITY.in(MetersPerSecond) * SwerveConstants.Control.SPEED_SCALE;
+    double vy = yInput * SwerveConstants.Control.MAX_VELOCITY.in(MetersPerSecond) * SwerveConstants.Control.SPEED_SCALE;
+    double omega = omegaInput * SwerveConstants.Control.MAX_ANGULAR_VELOCITY.in(RadiansPerSecond)
+        * SwerveConstants.Control.SPEED_SCALE;
 
     double fieldVx = MiscUtils.isRedAlliance() ? vx : -vx;
     double fieldVy = MiscUtils.isRedAlliance() ? vy : -vy;

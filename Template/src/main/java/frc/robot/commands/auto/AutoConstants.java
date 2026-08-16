@@ -1,10 +1,10 @@
-package frc.robot.config;
+package frc.robot.commands.auto;
 
 /**
  * Autonomous tuning values shared across commands. Separating these from the
  * command logic keeps auto routines declarative and easier to retune.
  */
-public final class AutoConfig {
+public final class AutoConstants {
     public static final class Drive {
         public static final double KP = 3.0;
         public static final double KD = 0.5;

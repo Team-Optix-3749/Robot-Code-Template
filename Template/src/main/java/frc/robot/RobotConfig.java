@@ -1,4 +1,4 @@
-package frc.robot.config;
+package frc.robot;
 
 import static edu.wpi.first.units.Units.*;
 import edu.wpi.first.units.measure.*;

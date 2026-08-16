@@ -1,4 +1,4 @@
-package frc.robot.config;
+package frc.robot.subsystems.swerve;
 
 import static edu.wpi.first.units.Units.*;
 import edu.wpi.first.units.measure.*;
@@ -14,7 +14,6 @@ import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.math.trajectory.TrapezoidProfile.Constraints;
-import edu.wpi.first.math.util.Units;
 
 /**
  * All constants for the swerve subsystem and swerve modules
@@ -25,9 +24,9 @@ import edu.wpi.first.math.util.Units;
  * @author Raadwan Masum
  * 
  */
-public final class SwerveConfig {
+public final class SwerveConstants {
 
-        private SwerveConfig() {
+        private SwerveConstants() {
         }
 
         public static final class Control {

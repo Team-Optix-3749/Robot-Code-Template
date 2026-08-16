@@ -1,4 +1,4 @@
-package frc.robot.config;
+package frc.robot.subsystems.ExampleElevator;
 
 import static edu.wpi.first.units.Units.*;
 import edu.wpi.first.units.measure.*;
@@ -7,7 +7,7 @@ import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.util.Units;
 import frc.robot.utils.MiscUtils;
 
-public class ExampleElevatorConfig {
+public class ElevatorConstants {
     public static class ElevatorSpecs {
         public static final double GEARING = 1.0 / 4.0 / 4.0; // 16:1 stage followed by another 16:1 stage
         public static final Mass CARRIAGE_MASS = Pounds.of(54);

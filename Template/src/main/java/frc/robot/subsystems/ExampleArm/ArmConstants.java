@@ -1,4 +1,4 @@
-package frc.robot.config;
+package frc.robot.subsystems.ExampleArm;
 
 import static edu.wpi.first.units.Units.*;
 
@@ -8,7 +8,7 @@ import edu.wpi.first.math.util.Units;
 import edu.wpi.first.units.measure.*;
 import frc.robot.utils.MiscUtils;
 
-public class ExampleArmConfig {
+public class ArmConstants {
     public static class ArmSpecs {
         // this gearing is how many ARM ROTATIONS per MOTOR ROTATION
         // here, we have a 12 tooth sprocket on the motor, driving a 64 tooth

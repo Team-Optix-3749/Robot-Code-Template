@@ -5,8 +5,7 @@ import com.ctre.phoenix6.configs.Pigeon2Configuration;
 import com.ctre.phoenix6.hardware.Pigeon2;
 
 import edu.wpi.first.math.geometry.Rotation3d;
-import frc.robot.config.GyroConfig;
-import frc.robot.config.RobotConfig;
+import frc.robot.RobotConfig;
 
 /**
  * Pigeon 2.0 implementation
@@ -22,14 +21,14 @@ public class PigeonGyro implements GyroIO {
     public PigeonGyro(GyroDataAutoLogged moduleData) {
         data = moduleData;
 
-        Rotation3d mountOrientation = GyroConfig.MOUNT_ORIENTATION;
+        Rotation3d mountOrientation = GyroConstants.MOUNT_ORIENTATION;
 
         mountConfig
                 .withMountPoseYaw(mountOrientation.getZ())
                 .withMountPosePitch(mountOrientation.getY())
                 .withMountPoseRoll(mountOrientation.getX());
 
-        config.withGyroTrim(GyroConfig.TRIM_CONFIG);
+        config.withGyroTrim(GyroConstants.TRIM_CONFIG);
         config.withMountPose(mountConfig);
 
         gyro.reset();

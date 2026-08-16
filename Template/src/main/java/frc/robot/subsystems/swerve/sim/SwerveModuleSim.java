@@ -10,12 +10,12 @@ import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.math.system.plant.LinearSystemId;
 import edu.wpi.first.units.measure.LinearVelocity;
 import edu.wpi.first.wpilibj.simulation.FlywheelSim;
-import frc.robot.config.RobotConfig;
+import frc.robot.RobotConfig;
 import frc.robot.subsystems.swerve.SwerveModuleDataAutoLogged;
 import frc.robot.subsystems.swerve.SwerveModuleIO;
 import frc.robot.utils.MiscUtils;
-import frc.robot.config.SwerveConfig.Drivetrain;
-import frc.robot.config.SwerveConfig.Motor;
+import frc.robot.subsystems.swerve.SwerveConstants.Drivetrain;
+import frc.robot.subsystems.swerve.SwerveConstants.Motor;
 
 /**
  * Simulation implementation for swerve modules.

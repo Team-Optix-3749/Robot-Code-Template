@@ -14,8 +14,8 @@ import edu.wpi.first.units.measure.LinearVelocity;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import frc.robot.Robot;
-import frc.robot.config.RobotConfig;
-import frc.robot.config.RobotConfig.RobotType;
+import frc.robot.RobotConfig;
+import frc.robot.RobotConfig.RobotType;
 
 /**
  * @author FRC 3749

@@ -8,12 +8,11 @@ import org.littletonrobotics.junction.AutoLog;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 
 import edu.wpi.first.math.geometry.Translation2d;
-import frc.robot.config.ExampleElevatorConfig;
 
 public interface ElevatorIO {
     @AutoLog
     public class ElevatorData {
-        public Distance height = ExampleElevatorConfig.ElevatorSpecs.MOUNT_OFFSET.getMeasureY();
+        public Distance height = ElevatorConstants.ElevatorSpecs.MOUNT_OFFSET.getMeasureY();
         public LinearVelocity velocity = MetersPerSecond.of(0);
         public LinearAcceleration accel = MetersPerSecondPerSecond.of(0);
         public double leftCurrentAmps = 0;

@@ -24,7 +24,7 @@ import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.Subsystem;
 import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
 import frc.robot.Robot;
-import frc.robot.config.RobotConfig.Accuracy;
+import frc.robot.RobotConfig.Accuracy;
 
 public class AutoUtils {
     private static AutoFactory factory;

@@ -7,10 +7,10 @@ import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.simulation.ElevatorSim;
-import frc.robot.config.ExampleElevatorConfig;
-import frc.robot.config.ExampleElevatorConfig.ElevatorSpecs;
-import frc.robot.config.RobotConfig;
-import frc.robot.config.RobotConfig.CurrentLimits;
+import frc.robot.subsystems.ExampleElevator.ElevatorConstants;
+import frc.robot.subsystems.ExampleElevator.ElevatorConstants.ElevatorSpecs;
+import frc.robot.RobotConfig;
+import frc.robot.RobotConfig.CurrentLimits;
 import frc.robot.subsystems.ExampleElevator.ElevatorDataAutoLogged;
 import frc.robot.subsystems.ExampleElevator.ElevatorIO;
 import frc.robot.utils.MiscUtils;
@@ -83,7 +83,7 @@ public class ElevatorReal implements ElevatorIO {
         // average to try getting a more accurate reading (shouldn't matter much)
         double elevatorRawPosition = (leftMotor.getPosition() + rightMotor.getPosition()) / 2.0;
         data.height = Meters.of(elevatorRawPosition +
-                ExampleElevatorConfig.ElevatorSpecs.MOUNT_OFFSET.getY());
+                ElevatorConstants.ElevatorSpecs.MOUNT_OFFSET.getY());
         data.velocity = MetersPerSecond.of((leftMotor.getVelocity() + rightMotor.getVelocity()) / 2.0);
 
         data.leftAppliedVolts = leftMotor.getAppliedVolts();

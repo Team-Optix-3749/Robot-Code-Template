@@ -1,4 +1,4 @@
-package frc.robot.config;
+package frc.robot.buttons;
 
 import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.DriverStation;
@@ -7,9 +7,9 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
-import frc.robot.config.RobotConfig.ControlMode;
-import frc.robot.config.RobotConfig.Input;
-import frc.robot.config.RobotConfig.RobotType;
+import frc.robot.RobotConfig.ControlMode;
+import frc.robot.RobotConfig.Input;
+import frc.robot.RobotConfig.RobotType;
 import frc.robot.utils.MiscUtils;
 import frc.robot.utils.OptixSpark;
 import frc.robot.Robot;
