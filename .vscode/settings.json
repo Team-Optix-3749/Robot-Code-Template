@@ -1,0 +1,6 @@
+{
+  "java.configuration.updateBuildConfiguration": "automatic",
+  "java.import.gradle.annotationProcessing.enabled": true,
+  "java.completion.favoriteStaticMembers": ["edu.wpi.first.units.Units.*", "org.junit.jupiter.api.Assertions.*"],
+  "wpilib.autoStartRioLog": true
+}

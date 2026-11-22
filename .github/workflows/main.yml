@@ -1,31 +1,25 @@
-name: CI
-
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-
+name: Build and test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
-    container: wpilib/roborio-cross-ubuntu:2024-22.04
-
+    container: wpilib/roborio-cross-ubuntu:2026-22.04
     steps:
-    - uses: actions/checkout@v4
-
-    # prevents Dubious Ownership err
-    - name: Add repository to git safe directories
-      run: git config --global --add safe.directory $GITHUB_WORKSPACE
-
-    # Grant execute permission for gradlew
-    - name: Grant execute permission for gradlew
-      run: chmod +777 ./gradlew
-      # CHANGE THIS TO DIRECTORY PATH
-      working-directory: ./Template
-
-    # Runs a single command using the runners shell
-    - name: Compile and run tests on robot code
-      run: ./gradlew build
-      # CHANGE THIS TO DIRECTORY PATH
-      working-directory: ./Template
+      - uses: actions/checkout@v4
+      - name: Allow Git metadata in container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Build, formatting, unit and process-isolated robot tests
+        run: ./gradlew build --no-daemon
+      - name: Publish diagnostics even after failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            build/reports/tests/
+            build/test-results/
+            build/smoke-logs/
+            build/replay-smoke/
+            build/navigation-smoke/
