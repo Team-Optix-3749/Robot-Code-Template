@@ -1,6 +1,6 @@
 package frc.robot.utils;
 
-import edu.wpi.first.math.MathUtil;
+import org.wpilib.math.util.MathUtil;
 
 /** Small, stateless helpers. Hardware, mechanism policy and test support do not belong here. */
 public final class MiscUtils {
@@ -14,7 +14,7 @@ public final class MiscUtils {
   /** Invalid requests fail closed. Callers also report the invalid-input fault. */
   public static double voltageClamp(double volts, double limitVolts) {
     if (!allFinite(volts, limitVolts) || limitVolts < 0) return 0;
-    return MathUtil.clamp(volts, -Math.min(limitVolts, 12), Math.min(limitVolts, 12));
+    return Math.clamp(volts, -Math.min(limitVolts, 12), Math.min(limitVolts, 12));
   }
 
   public static double voltageClamp(double volts) {

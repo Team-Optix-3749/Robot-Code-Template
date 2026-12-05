@@ -1,14 +1,14 @@
 package frc.robot.subsystems.elevator;
 
-import static edu.wpi.first.units.Units.Meters;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.wpilib.units.Units.Meters;
 
-import edu.wpi.first.wpilibj2.command.Commands;
 import frc.robot.config.RuntimeConfig.Mode;
 import frc.robot.testing.FakeElevatorIO;
 import frc.robot.testing.RobotTestBase;
 import frc.robot.utils.ReferenceSource;
 import org.junit.jupiter.api.Test;
+import org.wpilib.command2.Commands;
 
 class ElevatorTest extends RobotTestBase {
   @Test

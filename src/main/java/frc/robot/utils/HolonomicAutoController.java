@@ -1,15 +1,12 @@
 package frc.robot.utils;
 
 import choreo.trajectory.SwerveSample;
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import frc.robot.config.AutoDriveConfig;
+import org.wpilib.math.controller.PIDController;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
 
-/**
- * Field velocity feedforward plus ordinary pose PID. The path already supplies its motion profile.
- */
+/** Field velocity feedforward plus pose PID; the path supplies the motion profile. */
 public final class HolonomicAutoController {
   private final PIDController x = new PIDController(AutoDriveConfig.TRANSLATION_KP, 0, 0);
   private final PIDController y = new PIDController(AutoDriveConfig.TRANSLATION_KP, 0, 0);
@@ -26,10 +23,10 @@ public final class HolonomicAutoController {
   }
 
   /** Returns finite, bounded robot-relative speeds. Invalid inputs produce a stopped request. */
-  public ChassisSpeeds calculate(Pose2d measured, SwerveSample target) {
+  public ChassisVelocities calculate(Pose2d measured, SwerveSample target) {
     if (!isFinite(measured) || !isFinite(target)) {
       reset();
-      return new ChassisSpeeds();
+      return new ChassisVelocities();
     }
     double vx = target.vx + x.calculate(measured.getX(), target.x);
     double vy = target.vy + y.calculate(measured.getY(), target.y);
@@ -37,16 +34,15 @@ public final class HolonomicAutoController {
         target.omega + heading.calculate(measured.getRotation().getRadians(), target.heading);
     if (!Double.isFinite(vx) || !Double.isFinite(vy) || !Double.isFinite(omega)) {
       reset();
-      return new ChassisSpeeds();
+      return new ChassisVelocities();
     }
     double magnitude = Math.hypot(vx, vy);
     if (magnitude > AutoDriveConfig.MAX_SPEED_MPS) {
       vx *= AutoDriveConfig.MAX_SPEED_MPS / magnitude;
       vy *= AutoDriveConfig.MAX_SPEED_MPS / magnitude;
     }
-    omega =
-        MathUtil.clamp(omega, -AutoDriveConfig.MAX_OMEGA_RADPS, AutoDriveConfig.MAX_OMEGA_RADPS);
-    return ChassisSpeeds.fromFieldRelativeSpeeds(vx, vy, omega, measured.getRotation());
+    omega = Math.clamp(omega, -AutoDriveConfig.MAX_OMEGA_RADPS, AutoDriveConfig.MAX_OMEGA_RADPS);
+    return new ChassisVelocities(vx, vy, omega).toRobotRelative(measured.getRotation());
   }
 
   public static boolean isFinite(Pose2d pose) {

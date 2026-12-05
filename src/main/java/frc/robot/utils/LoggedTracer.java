@@ -1,7 +1,7 @@
 package frc.robot.utils;
 
-import edu.wpi.first.wpilibj.Timer;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.system.Timer;
 
 /** Reset at the beginning of each robotPeriodic, not just once during startup. */
 public final class LoggedTracer {
@@ -10,11 +10,11 @@ public final class LoggedTracer {
   private LoggedTracer() {}
 
   public static void reset() {
-    previous = Timer.getFPGATimestamp();
+    previous = Timer.getTimestamp();
   }
 
   public static void record(String epoch) {
-    double now = Timer.getFPGATimestamp();
+    double now = Timer.getTimestamp();
     Logger.recordOutput("LoopTiming/" + epoch + "Ms", (now - previous) * 1000);
     previous = now;
   }

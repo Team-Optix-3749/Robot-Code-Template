@@ -1,13 +1,13 @@
 package frc.robot.subsystems.vision;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
 import frc.robot.config.VisionConfig;
 import frc.robot.config.VisionConfig.CameraConfig;
 import java.util.function.Supplier;
 import org.photonvision.simulation.PhotonCameraSim;
 import org.photonvision.simulation.SimCameraProperties;
 import org.photonvision.simulation.VisionSystemSim;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
 
 /** Independent camera world; ground truth must not be the vision-corrected pose estimator. */
 public final class PhotonVisionIOSim extends PhotonVisionIO {
@@ -26,7 +26,7 @@ public final class PhotonVisionIOSim extends PhotonVisionIO {
     properties.setFPS(30);
     properties.setAvgLatencyMs(50);
     properties.setLatencyStdDevMs(15);
-    cameraSim = new PhotonCameraSim(camera, properties);
+    cameraSim = new PhotonCameraSim(camera, properties, VisionConfig.APRILTAG_FIELD);
     world.addCamera(cameraSim, robotToCamera);
   }
 

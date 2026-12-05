@@ -3,25 +3,25 @@ package frc.robot.commands.drive;
 import static org.junit.jupiter.api.Assertions.*;
 
 import choreo.util.ChoreoAllianceFlipUtil;
-import edu.wpi.first.hal.AllianceStationID;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.wpilibj2.command.Commands;
 import frc.robot.Robot;
 import frc.robot.auto.LoggedPathfinder;
 import frc.robot.auto.Navigation;
 import frc.robot.config.RuntimeConfig.Mode;
-import frc.robot.config.SubsystemFactory;
+import frc.robot.subsystems.drive.Drive;
 import frc.robot.testing.FakePathfinder;
 import frc.robot.testing.FakeRobot;
 import frc.robot.testing.RobotTestBase;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
+import org.wpilib.command2.Commands;
+import org.wpilib.hardware.hal.AllianceStationID;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
 
 class DriveToPoseTest extends RobotTestBase {
   private void simulatedDrive() {
-    Robot.drive = track(SubsystemFactory.drive(Mode.SIM));
+    Robot.drive = track(new Drive(Mode.SIM));
     enableTeleop();
     tick();
     Robot.drive.resetPose(new Pose2d(1, 1, new Rotation2d()));
@@ -43,7 +43,7 @@ class DriveToPoseTest extends RobotTestBase {
     assertEquals(Set.of(Robot.drive), command.getRequirements());
     scheduler.schedule(command);
     finish(command);
-    assertEquals(new edu.wpi.first.math.geometry.Translation2d(1, 1), planner.start);
+    assertEquals(new org.wpilib.math.geometry.Translation2d(1, 1), planner.start);
     assertEquals(target.getTranslation(), planner.goal);
     assertTrue(target.getTranslation().getDistance(Robot.drive.getPose().getTranslation()) < 0.07);
     assertTrue(
@@ -51,10 +51,7 @@ class DriveToPoseTest extends RobotTestBase {
             < 0.06);
     tick(10);
     assertTrue(
-        Math.hypot(
-                Robot.drive.getChassisSpeeds().vxMetersPerSecond,
-                Robot.drive.getChassisSpeeds().vyMetersPerSecond)
-            < 0.12);
+        Math.hypot(Robot.drive.getChassisSpeeds().vx, Robot.drive.getChassisSpeeds().vy) < 0.12);
   }
 
   @Test
@@ -82,14 +79,14 @@ class DriveToPoseTest extends RobotTestBase {
     target.set(new Pose2d(3, 2, new Rotation2d()));
     scheduler.schedule(command);
     finish(command);
-    assertEquals(new edu.wpi.first.math.geometry.Translation2d(1.5, 1.5), planner.start);
-    assertEquals(new edu.wpi.first.math.geometry.Translation2d(3, 2), planner.goal);
+    assertEquals(new org.wpilib.math.geometry.Translation2d(1.5, 1.5), planner.start);
+    assertEquals(new org.wpilib.math.geometry.Translation2d(3, 2), planner.goal);
   }
 
   @Test
   void absoluteTargetsAreNotFlippedOnRedButAllianceTargetsAreFlippedOnce() {
     track(new FakeRobot());
-    enableAuto(AllianceStationID.Red1);
+    enableAuto(AllianceStationID.RED_1);
     tick();
     var navigation = new Navigation(new FakePathfinder());
     var target = new Pose2d(1, 2, Rotation2d.fromDegrees(30));
@@ -165,7 +162,7 @@ class DriveToPoseTest extends RobotTestBase {
               throw new AssertionError("Replay must not even construct a live planner");
             });
     assertFalse(planner.isNewPathAvailable());
-    planner.setStartPosition(new edu.wpi.first.math.geometry.Translation2d());
-    planner.setGoalPosition(new edu.wpi.first.math.geometry.Translation2d(2, 0));
+    planner.setStartPosition(new org.wpilib.math.geometry.Translation2d());
+    planner.setGoalPosition(new org.wpilib.math.geometry.Translation2d(2, 0));
   }
 }

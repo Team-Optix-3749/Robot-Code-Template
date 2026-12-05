@@ -1,33 +1,30 @@
 package frc.robot.subsystems.drive;
 
 import choreo.trajectory.SwerveSample;
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.math.estimator.SwerveDrivePoseEstimator;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
-import edu.wpi.first.math.kinematics.SwerveDriveOdometry;
-import edu.wpi.first.math.kinematics.SwerveModulePosition;
-import edu.wpi.first.math.kinematics.SwerveModuleState;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import frc.robot.config.AutoDriveConfig;
 import frc.robot.config.DriveConstants;
+import frc.robot.config.RobotHardware;
 import frc.robot.config.RuntimeConfig;
 import frc.robot.utils.HolonomicAutoController;
 import frc.robot.utils.MiscUtils;
-import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.concurrent.locks.ReentrantLock;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.math.controller.PIDController;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.kinematics.SwerveDriveKinematics;
+import org.wpilib.math.kinematics.SwerveDriveOdometry;
+import org.wpilib.math.kinematics.SwerveModulePosition;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
+import org.wpilib.system.Notifier;
+import org.wpilib.system.Timer;
 
-/** REV swerve, CANcoder steering, measured odometry and bounded vision fusion. */
+/** REV swerve control, high-rate odometry capture, and delegated pose estimation. */
 public final class Drive extends SubsystemBase implements AutoCloseable {
-  private record VisionMeasurement(Pose2d pose, double timestamp, Matrix<N3, N1> stdDevs) {}
+  private static final int ROW_LENGTH = 10;
 
   private final GyroIO gyro;
   private final GyroInputsAutoLogged gyroInputs = new GyroInputsAutoLogged();
@@ -37,51 +34,112 @@ public final class Drive extends SubsystemBase implements AutoCloseable {
       turnControllers = new PIDController[4];
   private final SwerveDriveKinematics kinematics =
       new SwerveDriveKinematics(DriveConstants.MODULE_TRANSLATIONS);
-  private final SwerveDrivePoseEstimator estimator;
+  private final SwerveModulePosition[] modulePositions = new SwerveModulePosition[4];
+  private final SwerveModuleVelocity[] moduleStates = new SwerveModuleVelocity[4];
+  private final double[] driveOutputs = new double[4];
+  private final double[] turnOutputs = new double[4];
+  private final PoseEstimation poseEstimation;
   private final SwerveDriveOdometry simulationOdometry;
   private final HolonomicAutoController autoController = new HolonomicAutoController();
-  private final ArrayDeque<VisionMeasurement> vision = new ArrayDeque<>();
+  private final OdometrySampler sampler;
+  private final OdometryInputsAutoLogged odometryInputs = new OdometryInputsAutoLogged();
+  private final ReentrantLock ioLock = new ReentrantLock();
+  private final Notifier notifier;
   private final double driveKV;
-  private ChassisSpeeds requested = new ChassisSpeeds(), measured = new ChassisSpeeds();
+  private final boolean captureScalarRows;
+  private final OdometrySampler.OdometryInputs emptyOdometryInputs =
+      new OdometrySampler.OdometryInputs();
+  private final RuntimeConfig.Mode mode;
+  private ChassisVelocities requested = new ChassisVelocities(), measured = new ChassisVelocities();
   private boolean moving;
   private String fault = "";
-  private long rejectedVision;
+
+  public Drive(RuntimeConfig.Mode mode) {
+    this(gyroFor(mode), mode, true, modulesFor(mode));
+  }
 
   public Drive(GyroIO gyro, RuntimeConfig.Mode mode, ModuleIO... modules) {
+    this(gyro, mode, false, modules);
+  }
+
+  private Drive(GyroIO gyro, RuntimeConfig.Mode mode, boolean production, ModuleIO... modules) {
     if (modules.length != 4)
       throw new IllegalArgumentException("Drive requires FL, FR, BL, BR modules");
+    this.mode = mode;
     this.gyro = gyro;
     this.modules = modules.clone();
     driveKV = DriveConstants.driveKV(mode);
     for (int i = 0; i < 4; i++) {
       inputs[i] = new ModuleInputsAutoLogged();
+      modulePositions[i] = new SwerveModulePosition();
+      moduleStates[i] = new SwerveModuleVelocity();
       driveControllers[i] = new PIDController(DriveConstants.driveKP(mode), 0, 0);
       turnControllers[i] = new PIDController(DriveConstants.turnKP(mode), 0, 0);
       turnControllers[i].enableContinuousInput(-Math.PI, Math.PI);
     }
-    estimator =
-        new SwerveDrivePoseEstimator(kinematics, new Rotation2d(), positions(), new Pose2d());
-    simulationOdometry = new SwerveDriveOdometry(kinematics, new Rotation2d(), positions());
+    poseEstimation = new PoseEstimation(kinematics);
+    simulationOdometry =
+        mode == RuntimeConfig.Mode.SIM
+            ? new SwerveDriveOdometry(kinematics, new Rotation2d(), positions())
+            : null;
+    captureScalarRows = !production || mode == RuntimeConfig.Mode.SIM;
+    boolean sampled = production && mode == RuntimeConfig.Mode.REAL && RobotHardware.DRIVE_ENABLED;
+    sampler =
+        sampled ? new OdometrySampler(gyro, this.modules, Timer::getMonotonicTimestamp) : null;
+    if (sampled) {
+      notifier =
+          new Notifier(
+              () -> {
+                if (!ioLock.tryLock()) return;
+                try {
+                  sampler.sample();
+                } finally {
+                  ioLock.unlock();
+                }
+              });
+      notifier.setName("DriveOdometrySampler");
+      notifier.startPeriodic(0.010);
+    } else {
+      notifier = null;
+    }
   }
 
-  public boolean driveRobotRelative(ChassisSpeeds speeds) {
-    if (speeds == null
-        || !MiscUtils.allFinite(
-            speeds.vxMetersPerSecond, speeds.vyMetersPerSecond, speeds.omegaRadiansPerSecond)) {
+  private static GyroIO gyroFor(RuntimeConfig.Mode mode) {
+    return switch (mode) {
+      case REAL ->
+          RobotHardware.DRIVE_ENABLED ? new GyroIOPigeon(RobotHardware.PIGEON_ID) : new GyroIO() {};
+      case SIM -> new GyroIOSim();
+      case REPLAY -> new GyroIO() {};
+    };
+  }
+
+  private static ModuleIO[] modulesFor(RuntimeConfig.Mode mode) {
+    ModuleIO[] modules = new ModuleIO[4];
+    for (int i = 0; i < modules.length; i++) {
+      modules[i] =
+          switch (mode) {
+            case REAL -> RobotHardware.DRIVE_ENABLED ? new ModuleIOSpark(i) : new ModuleIO() {};
+            case SIM -> new ModuleIOSim();
+            case REPLAY -> new ModuleIO() {};
+          };
+    }
+    return modules;
+  }
+
+  public boolean driveRobotRelative(ChassisVelocities speeds) {
+    if (speeds == null || !MiscUtils.allFinite(speeds.vx, speeds.vy, speeds.omega)) {
       stopModules();
       fault = "Non-finite drive request";
       return false;
     }
-    double norm = Math.hypot(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond);
+    double norm = Math.hypot(speeds.vx, speeds.vy);
     double factor = norm > DriveConstants.MAX_SPEED_MPS ? DriveConstants.MAX_SPEED_MPS / norm : 1;
     requested =
-        new ChassisSpeeds(
-            speeds.vxMetersPerSecond * factor,
-            speeds.vyMetersPerSecond * factor,
-            MathUtil.clamp(
-                speeds.omegaRadiansPerSecond,
-                -DriveConstants.MAX_OMEGA_RADPS,
-                DriveConstants.MAX_OMEGA_RADPS));
+        new ChassisVelocities(
+            speeds.vx * factor,
+            speeds.vy * factor,
+            Math.clamp(
+                speeds.omega, -DriveConstants.MAX_OMEGA_RADPS, DriveConstants.MAX_OMEGA_RADPS));
     moving = true;
     fault = "";
     return true;
@@ -89,17 +147,22 @@ public final class Drive extends SubsystemBase implements AutoCloseable {
 
   public boolean driveFieldRelative(double vxMps, double vyMps, double omegaRadPerSec) {
     return driveRobotRelative(
-        ChassisSpeeds.fromFieldRelativeSpeeds(
-            vxMps, vyMps, omegaRadPerSec, getPose().getRotation()));
+        new ChassisVelocities(vxMps, vyMps, omegaRadPerSec)
+            .toRobotRelative(getPose().getRotation()));
   }
 
   public void stopModules() {
-    requested = new ChassisSpeeds();
+    requested = new ChassisVelocities();
     moving = false;
     for (int i = 0; i < 4; i++) {
-      modules[i].setVoltage(0, 0);
       driveControllers[i].reset();
       turnControllers[i].reset();
+    }
+    ioLock.lock();
+    try {
+      for (var module : modules) module.setVoltage(0, 0);
+    } finally {
+      ioLock.unlock();
     }
   }
 
@@ -116,26 +179,47 @@ public final class Drive extends SubsystemBase implements AutoCloseable {
   }
 
   public Pose2d getPose() {
-    return estimator.getEstimatedPosition();
+    return poseEstimation.getPose();
+  }
+
+  public PoseEstimation poseEstimation() {
+    return poseEstimation;
+  }
+
+  private SwerveModulePosition[] positions() {
+    for (int i = 0; i < 4; i++) {
+      modulePositions[i].distance = inputs[i].drivePositionMeters;
+      modulePositions[i].angle = Rotation2d.fromRadians(inputs[i].turnPositionRad);
+    }
+    return modulePositions;
+  }
+
+  private SwerveModuleVelocity[] states() {
+    for (int i = 0; i < 4; i++) {
+      moduleStates[i].velocity = inputs[i].driveVelocityMps;
+      moduleStates[i].angle = Rotation2d.fromRadians(inputs[i].turnPositionRad);
+    }
+    return moduleStates;
   }
 
   public Pose2d getSimulationGroundTruth() {
-    return simulationOdometry.getPoseMeters();
+    if (simulationOdometry == null)
+      throw new IllegalStateException("Simulation odometry is only available in SIM mode");
+    return simulationOdometry.getPose();
   }
 
-  public ChassisSpeeds getChassisSpeeds() {
-    return new ChassisSpeeds(
-        measured.vxMetersPerSecond, measured.vyMetersPerSecond, measured.omegaRadiansPerSecond);
+  public ChassisVelocities getChassisSpeeds() {
+    return new ChassisVelocities(measured.vx, measured.vy, measured.omega);
   }
 
   public boolean resetPose(Pose2d pose) {
     if (!HolonomicAutoController.isFinite(pose) || !isHealthy()) return false;
     stopModules();
-    synchronized (vision) {
-      vision.clear();
-    }
-    estimator.resetPosition(Rotation2d.fromRadians(gyroInputs.yawRad), positions(), pose);
-    simulationOdometry.resetPosition(Rotation2d.fromRadians(gyroInputs.yawRad), positions(), pose);
+    double now = Timer.getTimestamp();
+    poseEstimation.reset(pose, now);
+    if (simulationOdometry != null)
+      simulationOdometry.resetPosition(
+          Rotation2d.fromRadians(gyroInputs.yawRad), positions(), pose);
     resetAutoControllers();
     return true;
   }
@@ -145,6 +229,10 @@ public final class Drive extends SubsystemBase implements AutoCloseable {
   }
 
   public boolean isHealthy() {
+    return isScalarHealthy() && poseEstimation.hasFreshOdometry(Timer.getTimestamp());
+  }
+
+  private boolean isScalarHealthy() {
     if (!gyroInputs.connected
         || !MiscUtils.allFinite(
             gyroInputs.yawRad, gyroInputs.yawVelocityRadPerSec, gyroInputs.latencySeconds)
@@ -175,128 +263,160 @@ public final class Drive extends SubsystemBase implements AutoCloseable {
 
   public boolean setBrakeMode(boolean brake) {
     boolean success = true;
-    for (var module : modules) success &= module.setBrakeMode(brake);
+    ioLock.lock();
+    try {
+      for (var module : modules) success &= module.setBrakeMode(brake);
+    } finally {
+      ioLock.unlock();
+    }
     Logger.recordOutput("Drive/BrakeConfigurationSuccess", success);
     return success;
   }
 
-  /** Vision is consumed at the next odometry update, never from an asynchronous camera callback. */
-  public void addVisionMeasurement(Pose2d pose, double timestamp, Matrix<N3, N1> stdDevs) {
-    boolean valid =
-        HolonomicAutoController.isFinite(pose) && Double.isFinite(timestamp) && stdDevs != null;
-    if (valid)
-      for (int i = 0; i < 3; i++) {
-        double value = stdDevs.get(i, 0);
-        valid &=
-            value > 0 && (Double.isFinite(value) || (i == 2 && value == Double.POSITIVE_INFINITY));
-      }
-    synchronized (vision) {
-      if (!valid) {
-        rejectedVision++;
-        return;
-      }
-      if (vision.size() >= AutoDriveConfig.MAX_QUEUED_VISION_MEASUREMENTS) {
-        vision.removeFirst();
-        rejectedVision++;
-      }
-      vision.addLast(new VisionMeasurement(pose, timestamp, stdDevs.copy()));
-    }
-  }
-
-  private SwerveModulePosition[] positions() {
-    SwerveModulePosition[] positions = new SwerveModulePosition[4];
-    for (int i = 0; i < 4; i++)
-      positions[i] =
-          new SwerveModulePosition(
-              inputs[i].drivePositionMeters, Rotation2d.fromRadians(inputs[i].turnPositionRad));
-    return positions;
-  }
-
-  private SwerveModuleState[] states() {
-    SwerveModuleState[] states = new SwerveModuleState[4];
-    for (int i = 0; i < 4; i++)
-      states[i] =
-          new SwerveModuleState(
-              inputs[i].driveVelocityMps, Rotation2d.fromRadians(inputs[i].turnPositionRad));
-    return states;
-  }
-
   @Override
   public void periodic() {
-    gyro.updateInputs(gyroInputs);
+    double now = Timer.getTimestamp();
+    ioLock.lock();
+    try {
+      gyro.updateInputs(gyroInputs);
+      for (int i = 0; i < 4; i++) modules[i].updateInputs(inputs[i]);
+      if (sampler != null) sampler.drainThrough(now, odometryInputs);
+    } finally {
+      ioLock.unlock();
+    }
     Logger.processInputs("Drive/Gyro", gyroInputs);
-    for (int i = 0; i < 4; i++) {
-      modules[i].updateInputs(inputs[i]);
-      Logger.processInputs("Drive/Module" + i, inputs[i]);
+    for (int i = 0; i < 4; i++) Logger.processInputs("Drive/Module" + i, inputs[i]);
+
+    boolean scalarHealthy = isScalarHealthy();
+    if (scalarHealthy) {
+      measured = kinematics.toChassisVelocities(states());
+      gyro.setSimYawRate(measured.omega);
     }
-    // All inputs, including replay values, are processed before odometry or control uses them.
-    if (isHealthy()) {
-      measured = kinematics.toChassisSpeeds(states());
-      gyro.setSimYawRate(measured.omegaRadiansPerSecond);
-      estimator.updateWithTime(
-          Timer.getTimestamp(), Rotation2d.fromRadians(gyroInputs.yawRad), positions());
-      simulationOdometry.update(Rotation2d.fromRadians(gyroInputs.yawRad), positions());
-      synchronized (vision) {
-        while (!vision.isEmpty()) {
-          var next = vision.removeFirst();
-          double age = Timer.getTimestamp() - next.timestamp();
-          if (age < -0.02 || age > 1.4) {
-            rejectedVision++;
-            continue;
-          }
-          estimator.addVisionMeasurement(next.pose(), next.timestamp(), next.stdDevs());
-        }
-      }
+
+    if (mode == RuntimeConfig.Mode.REPLAY) {
+      odometryInputs.count = 0;
+      Logger.processInputs("Drive/Odometry", odometryInputs);
+    } else if (sampler != null) {
+      Logger.processInputs("Drive/Odometry", odometryInputs);
+    } else if (captureScalarRows) {
+      buildScalarRow(now, scalarHealthy);
+      Logger.processInputs("Drive/Odometry", odometryInputs);
     } else {
-      stopModules();
-      fault = "Invalid/unconfigured/stale drivetrain inputs";
-      synchronized (vision) {
-        vision.clear();
-      }
+      odometryInputs.count = 0;
+      Arrays.fill(odometryInputs.samples, 0);
+      Logger.processInputs("Drive/Odometry", odometryInputs);
     }
-    if (DriverStation.isDisabled()) stopModules();
-    SwerveModuleState[] targets =
-        kinematics.toSwerveModuleStates(
-            ChassisSpeeds.discretize(requested, RuntimeConfig.LOOP_SECONDS));
-    SwerveDriveKinematics.desaturateWheelSpeeds(targets, DriveConstants.MAX_SPEED_MPS);
+
+    boolean batchValid = validOdometryBatch(odometryInputs);
+    int applied;
+    if (batchValid) {
+      applied = poseEstimation.update(now, scalarHealthy, odometryInputs);
+    } else {
+      odometryInputs.count = 0;
+      applied = poseEstimation.update(now, false, emptyOdometryInputs);
+    }
+    if (scalarHealthy && simulationOdometry != null)
+      simulationOdometry.update(Rotation2d.fromRadians(gyroInputs.yawRad), positions());
+
+    boolean healthy = scalarHealthy && batchValid && poseEstimation.hasFreshOdometry(now);
+    if (!healthy) {
+      stopModules();
+      fault =
+          !scalarHealthy
+              ? "Invalid/unconfigured/stale drivetrain inputs"
+              : !batchValid ? "Invalid odometry batch" : "Stale drivetrain odometry";
+    }
+    if (RobotState.isDisabled()) stopModules();
+
+    SwerveModuleVelocity[] targets =
+        kinematics.toSwerveModuleVelocities(requested.discretize(RuntimeConfig.LOOP_SECONDS));
+    targets =
+        SwerveDriveKinematics.desaturateWheelVelocities(targets, DriveConstants.MAX_SPEED_MPS);
     for (int i = 0; i < 4; i++) {
       double driveVolts = 0, turnVolts = 0;
-      if (moving && isHealthy()) {
+      if (moving && healthy) {
         double angle = targets[i].angle.getRadians();
-        double error = MiscUtils.angleErrorRadians(angle, inputs[i].turnPositionRad);
-        double velocity = targets[i].speedMetersPerSecond;
-        if (Math.abs(error) > Math.PI / 2) {
+        double velocity = targets[i].velocity;
+        if (Math.abs(MiscUtils.angleErrorRadians(angle, inputs[i].turnPositionRad)) > Math.PI / 2) {
           angle += Math.PI;
           velocity = -velocity;
         }
         velocity *=
             Math.max(0, Math.cos(MiscUtils.angleErrorRadians(angle, inputs[i].turnPositionRad)));
-        if (Math.abs(targets[i].speedMetersPerSecond) < 1e-4) angle = inputs[i].turnPositionRad;
+        if (Math.abs(targets[i].velocity) < 1e-4) angle = inputs[i].turnPositionRad;
         driveVolts =
             driveControllers[i].calculate(inputs[i].driveVelocityMps, velocity)
                 + driveKV * velocity;
         turnVolts = turnControllers[i].calculate(inputs[i].turnPositionRad, angle);
       }
-      double guardedDrive = MiscUtils.voltageClamp(driveVolts);
-      double guardedTurn = MiscUtils.voltageClamp(turnVolts);
-      modules[i].setVoltage(guardedDrive, guardedTurn);
-      Logger.recordOutput("Drive/Module" + i + "/DriveOutputVolts", guardedDrive);
-      Logger.recordOutput("Drive/Module" + i + "/TurnOutputVolts", guardedTurn);
+      driveOutputs[i] = MiscUtils.voltageClamp(driveVolts);
+      turnOutputs[i] = MiscUtils.voltageClamp(turnVolts);
+    }
+    ioLock.lock();
+    try {
+      for (int i = 0; i < 4; i++) modules[i].setVoltage(driveOutputs[i], turnOutputs[i]);
+    } finally {
+      ioLock.unlock();
+    }
+
+    for (int i = 0; i < 4; i++) {
+      Logger.recordOutput("Drive/Module" + i + "/DriveOutputVolts", driveOutputs[i]);
+      Logger.recordOutput("Drive/Module" + i + "/TurnOutputVolts", turnOutputs[i]);
     }
     Logger.recordOutput("Drive/Pose", getPose());
     Logger.recordOutput("Drive/MeasuredStates", states());
     Logger.recordOutput("Drive/TargetStates", targets);
     Logger.recordOutput("Drive/RequestedSpeeds", requested);
     Logger.recordOutput("Drive/MeasuredSpeeds", measured);
-    Logger.recordOutput("Drive/Healthy", isHealthy());
+    Logger.recordOutput("Drive/Healthy", healthy);
     Logger.recordOutput("Drive/Fault", fault);
-    Logger.recordOutput("Drive/RejectedVision", rejectedVision);
+    Logger.recordOutput("Drive/RejectedVision", poseEstimation.rejectedVision());
+    Logger.recordOutput("Drive/OdometrySampleCount", applied);
+    double lastApplied = poseEstimation.lastAppliedTimestamp();
+    Logger.recordOutput(
+        "Drive/OdometryAgeSeconds", Double.isFinite(lastApplied) ? now - lastApplied : Double.NaN);
+  }
+
+  private boolean validOdometryBatch(OdometrySampler.OdometryInputs batch) {
+    return batch != null
+        && batch.samples != null
+        && batch.samples.length == 32 * ROW_LENGTH
+        && batch.count >= 0
+        && batch.count <= batch.samples.length / ROW_LENGTH;
+  }
+
+  /** SIM and injected drives publish one scalar row per robot loop, never upsampled. */
+  private void buildScalarRow(double now, boolean scalarHealthy) {
+    odometryInputs.droppedSamples = 0;
+    Arrays.fill(odometryInputs.samples, 0);
+    if (!scalarHealthy) {
+      odometryInputs.count = 0;
+      return;
+    }
+    double[] samples = odometryInputs.samples;
+    samples[0] = now;
+    samples[1] = gyroInputs.yawRad;
+    for (int i = 0; i < 4; i++) {
+      samples[2 + i * 2] = inputs[i].drivePositionMeters;
+      samples[3 + i * 2] = inputs[i].turnPositionRad;
+    }
+    odometryInputs.count = 1;
   }
 
   @Override
   public void close() {
-    stopModules();
-    for (var module : modules) module.close();
-    gyro.close();
+    if (notifier != null) notifier.close();
+    ioLock.lock();
+    try {
+      requested = new ChassisVelocities();
+      moving = false;
+      for (int i = 0; i < 4; i++) {
+        modules[i].setVoltage(0, 0);
+        modules[i].close();
+      }
+      gyro.close();
+    } finally {
+      ioLock.unlock();
+    }
   }
 }

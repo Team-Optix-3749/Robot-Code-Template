@@ -1,11 +1,5 @@
 package frc.robot.subsystems.vision;
 
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.networktables.StringSubscriber;
-import edu.wpi.first.wpilibj.Timer;
 import frc.robot.config.VisionConfig;
 import frc.robot.config.VisionConfig.CameraConfig;
 import java.util.ArrayList;
@@ -15,6 +9,11 @@ import org.photonvision.PhotonCamera;
 import org.photonvision.targeting.MultiTargetPNPResult;
 import org.photonvision.targeting.PhotonPipelineResult;
 import org.photonvision.targeting.PhotonTrackedTarget;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.networktables.StringSubscriber;
+import org.wpilib.system.Timer;
 
 public class PhotonVisionIO implements VisionIO {
   protected final PhotonCamera camera;
@@ -35,7 +34,7 @@ public class PhotonVisionIO implements VisionIO {
 
   @Override
   public void updateInputs(VisionInputs data) {
-    double now = Timer.getFPGATimestamp();
+    double now = Timer.getTimestamp();
     data.connected = camera.isConnected();
     data.coprocessorVersion = coprocessorVersion.get();
 
@@ -75,7 +74,7 @@ public class PhotonVisionIO implements VisionIO {
   private double sanitizeTimestamp(PhotonPipelineResult result, double now, VisionInputs data) {
     double reported = result.getTimestampSeconds();
     double latency =
-        MathUtil.clamp(
+        Math.clamp(
             result.metadata.getLatencyMillis() / 1000.0,
             0.0,
             VisionConfig.Health.MAX_PLAUSIBLE_LATENCY_SECONDS);

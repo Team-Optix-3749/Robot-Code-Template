@@ -2,7 +2,6 @@ package frc.robot;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import edu.wpi.first.util.datalog.DataLogReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -14,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.littletonrobotics.junction.LogTable;
 import org.littletonrobotics.junction.wpilog.WPILOGReader;
+import org.wpilib.datalog.DataLogReader;
 
 @Tag("process")
 class NavigationProcessTest {
@@ -31,6 +31,13 @@ class NavigationProcessTest {
       source = paths.filter(p -> p.toString().endsWith(".wpilog")).findFirst().orElseThrow();
     }
     assertTrue(hasSuccess(source, "RealOutputs/Navigation/Result"));
+    var originalOdometry = odometryFrames(source);
+    assertTrue(
+        originalOdometry.stream().anyMatch(frame -> frame.count() > 0),
+        "Recording must contain sampled odometry rows");
+    assertTrue(
+        hasChangingWheelSamples(originalOdometry),
+        "Recording must contain changing wheel-position samples");
     var original = plannerFrames(source);
     assertTrue(
         original.stream().anyMatch(frame -> frame.available() && frame.points().size() >= 4),
@@ -42,12 +49,57 @@ class NavigationProcessTest {
         new String[] {"replay", source.toString(), output.toString()});
     assertEquals(
         original, plannerFrames(output), "Replay must restore planner availability and points");
+    var replayedOdometry = odometryFrames(output);
+    assertEquals(
+        originalOdometry.size() - 1,
+        replayedOdometry.size(),
+        "Replay must publish every source cycle except the final undelimited EOF frame");
+    assertEquals(
+        originalOdometry.subList(0, replayedOdometry.size()),
+        replayedOdometry,
+        "Replay must preserve the ordered odometry count and sample frames");
     assertTrue(
         hasSuccess(output, "ReplayOutputs/Navigation/Result"),
         "Replay must actually execute navigation and verify arrival, not just copy inputs");
   }
 
   private record Frame(boolean available, List<Double> points) {}
+
+  private record OdometryFrame(int count, List<Double> samples) {}
+
+  private static List<OdometryFrame> odometryFrames(Path file) {
+    var reader = new WPILOGReader(file.toString());
+    var table = new LogTable(0);
+    var result = new ArrayList<OdometryFrame>();
+    reader.start();
+    try {
+      while (reader.updateTable(table)) {
+        result.add(
+            new OdometryFrame(
+                table.get("Drive/Odometry/Count", 0),
+                Arrays.stream(table.get("Drive/Odometry/Samples", new double[0]))
+                    .boxed()
+                    .toList()));
+      }
+    } finally {
+      reader.end();
+    }
+    return result;
+  }
+
+  private static boolean hasChangingWheelSamples(List<OdometryFrame> frames) {
+    double[] previous = null;
+    for (OdometryFrame frame : frames) {
+      if (frame.count() == 0 || frame.samples().size() < 10) continue;
+      double[] current = new double[4];
+      for (int i = 0; i < 4; i++) current[i] = frame.samples().get(2 + i * 2);
+      if (previous != null) {
+        for (int i = 0; i < 4; i++) if (current[i] != previous[i]) return true;
+      }
+      previous = current;
+    }
+    return false;
+  }
 
   private static List<Frame> plannerFrames(Path file) {
     var reader = new WPILOGReader(file.toString());

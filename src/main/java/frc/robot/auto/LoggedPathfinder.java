@@ -6,8 +6,6 @@ import com.pathplanner.lib.path.PathPlannerPath;
 import com.pathplanner.lib.path.PathPoint;
 import com.pathplanner.lib.pathfinding.LocalADStar;
 import com.pathplanner.lib.pathfinding.Pathfinder;
-import edu.wpi.first.math.Pair;
-import edu.wpi.first.math.geometry.Translation2d;
 import frc.robot.config.RuntimeConfig;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,11 +13,12 @@ import java.util.function.Supplier;
 import org.littletonrobotics.junction.LogTable;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.inputs.LoggableInputs;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.util.Pair;
 
 /**
- * PathPlanner-documented AdvantageKit adapter, adapted to avoid constructing any planner/thread in
- * replay. Logs asynchronous results, not a nondeterministic re-execution of the search algorithm.
- * Based on mjansen4857's LocalADStarAK example (see docs/PROVENANCE.md).
+ * Replay-safe AdvantageKit adapter that constructs no planner in replay. Based on mjansen4857's
+ * LocalADStarAK example (see docs/PROVENANCE.md).
  */
 public final class LoggedPathfinder implements Pathfinder {
   private final Pathfinder delegate;

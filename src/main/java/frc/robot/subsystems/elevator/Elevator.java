@@ -1,19 +1,20 @@
 package frc.robot.subsystems.elevator;
 
-import static edu.wpi.first.units.Units.Meters;
+import static org.wpilib.units.Units.Meters;
 
-import edu.wpi.first.math.controller.ProfiledPIDController;
-import edu.wpi.first.math.trajectory.TrapezoidProfile;
-import edu.wpi.first.units.measure.Distance;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import frc.robot.config.RobotHardware;
 import frc.robot.config.RuntimeConfig;
 import frc.robot.utils.MiscUtils;
 import frc.robot.utils.ReferenceSource;
 import frc.robot.utils.TunableInput;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.math.controller.ProfiledPIDController;
+import org.wpilib.math.trajectory.TrapezoidProfile;
+import org.wpilib.system.Timer;
+import org.wpilib.units.measure.Distance;
 
 /** Position goal, control mode and reference provenance are deliberately independent. */
 public final class Elevator extends SubsystemBase implements AutoCloseable {
@@ -43,6 +44,21 @@ public final class Elevator extends SubsystemBase implements AutoCloseable {
   private ReferenceSource reference = ReferenceSource.UNREFERENCED;
   private double offsetMeters, goalMeters, outputVolts, homeStarted;
   private String fault = "";
+
+  public Elevator(RuntimeConfig.Mode runtimeMode) {
+    this(ioFor(runtimeMode), runtimeMode);
+  }
+
+  private static ElevatorIO ioFor(RuntimeConfig.Mode runtimeMode) {
+    return switch (runtimeMode) {
+      case REAL ->
+          RobotHardware.ELEVATOR_ENABLED
+              ? new ElevatorIOSpark(RobotHardware.ELEVATOR_ID, RobotHardware.ELEVATOR_REFERENCE_DIO)
+              : new ElevatorIO() {};
+      case SIM -> new ElevatorIOSim();
+      case REPLAY -> new ElevatorIO() {};
+    };
+  }
 
   public Elevator(ElevatorIO io, RuntimeConfig.Mode runtimeMode) {
     this.io = io;
@@ -120,7 +136,7 @@ public final class Elevator extends SubsystemBase implements AutoCloseable {
 
   private boolean establishReference(Distance position, ReferenceSource source) {
     double value = position.in(Meters);
-    if (!DriverStation.isDisabled()
+    if (!RobotState.isDisabled()
         || !isHealthy()
         || !Double.isFinite(value)
         || value < ElevatorConstants.MIN_METERS
@@ -185,17 +201,12 @@ public final class Elevator extends SubsystemBase implements AutoCloseable {
         .withName("Home elevator");
   }
 
-  /** Runs until interrupted, holding the requested goal after arrival. End always removes power. */
-  public Command goalCommand(Goal goal) {
-    return startEnd(() -> requestGoal(goal), this::stop).withName("Elevator " + goal);
-  }
-
   @Override
   public void periodic() {
     io.updateInputs(inputs);
     Logger.processInputs("Elevator", inputs);
     kP.ifChanged(controller::setP);
-    if (DriverStation.isDisabled()) {
+    if (RobotState.isDisabled()) {
       abortHoming();
       stop();
     } else if (!isHealthy()) {

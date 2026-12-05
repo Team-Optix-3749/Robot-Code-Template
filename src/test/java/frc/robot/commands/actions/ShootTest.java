@@ -1,8 +1,9 @@
-package frc.robot.commands;
+package frc.robot.commands.actions;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import frc.robot.Robot;
+import frc.robot.commands.OperatorCommands;
 import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.elevator.Elevator;
 import frc.robot.testing.FakeRobot;
@@ -72,7 +73,7 @@ class ShootTest extends RobotTestBase {
   @Test
   void forceFeedBypassesShotReadinessButNotFeedbackSafety() {
     var fake = preparedRobot();
-    var force = ExampleActions.forceFeed();
+    var force = OperatorCommands.forceFeed();
     scheduler.schedule(force);
     tick(3);
     assertTrue(fake.feeder.volts > 0);
@@ -87,7 +88,7 @@ class ShootTest extends RobotTestBase {
     var shot = new Shoot();
     scheduler.schedule(shot);
     tick(10);
-    var force = ExampleActions.forceFeed();
+    var force = OperatorCommands.forceFeed();
     scheduler.schedule(force);
     tick(2);
     assertFalse(scheduler.isScheduled(shot));

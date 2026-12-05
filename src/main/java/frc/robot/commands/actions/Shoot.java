@@ -1,19 +1,16 @@
-package frc.robot.commands;
+package frc.robot.commands.actions;
 
-import static edu.wpi.first.units.Units.RadiansPerSecond;
+import static org.wpilib.units.Units.RadiansPerSecond;
 
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.Robot;
 import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.elevator.Elevator;
 import java.util.function.Consumer;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.Command;
+import org.wpilib.system.Timer;
 
-/**
- * Game-neutral example: roller + feeder + positioned arm/elevator. Replace goals and add targeting
- * prerequisites for the actual game. A timeout is failure, never permission to feed.
- */
+/** Game-neutral shooting action; replace goals and targeting, and treat timeouts as failures. */
 public final class Shoot extends Command {
   private final ShotReadiness readiness = new ShotReadiness();
   private final double feedSeconds;

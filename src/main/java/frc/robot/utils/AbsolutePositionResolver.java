@@ -6,13 +6,8 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Noise-aware two-absolute-encoder reconstruction. All coordinates are rotations. Unlike rounding
- * noisy measurements into integer CRT residues, this intersects their permissible phase intervals.
- * Exact rational gear relationships determine the combined repetition period.
- *
- * <p>Sensor model: reading = wrap(direction * mechanismRotations * numerator/denominator + offset).
- * Readings must be healthy and sufficiently time-aligned before calling resolve. This class never
- * writes an encoder or changes a subsystem's reference.
+ * Intersects the permissible phase intervals (in rotations) of two absolute encoders. Requires
+ * healthy, time-aligned measurements and never establishes a reference.
  */
 public final class AbsolutePositionResolver {
   public record Encoder(

@@ -1,54 +1,47 @@
 package frc.robot.auto;
 
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
 import frc.robot.Robot;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
-import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
+import org.littletonrobotics.junction.networktables.LoggedNetworkChooser;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.Subsystem;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.RobotState;
 
 /** Logged selection with commands/exports prepared BEFORE enable. Never load paths in auto init. */
 public final class AutoChooser {
-  public enum Qualification {
-    DRAFT,
-    SIM_TESTED,
-    HARDWARE_TESTED,
-    COMPETITION_APPROVED
-  }
-
   private static final class Entry {
     final Supplier<AutoRoutineCommand> factory;
-    final Qualification qualification;
     AutoRoutineCommand prepared;
     boolean preparationFailed;
 
-    Entry(Supplier<AutoRoutineCommand> factory, Qualification qualification) {
+    Entry(Supplier<AutoRoutineCommand> factory) {
       this.factory = factory;
-      this.qualification = qualification;
     }
   }
 
-  private final LoggedDashboardChooser<String> chooser = new LoggedDashboardChooser<>("Autonomous");
+  private final LoggedNetworkChooser<String> chooser = new LoggedNetworkChooser<>("Autonomous");
   private final Map<String, Entry> routines = new LinkedHashMap<>();
   private Command active;
 
   public AutoChooser() {
-    chooser.addDefaultOption("Do nothing", "Do nothing");
+    chooser.addDefault("Do nothing", "Do nothing");
   }
 
-  public boolean register(
-      String name, Supplier<AutoRoutineCommand> factory, Qualification qualification) {
-    if (DriverStation.isEnabled())
+  public boolean register(String name, Supplier<AutoRoutineCommand> factory) {
+    if (RobotState.isEnabled())
       throw new IllegalStateException("Register/preload routines before enable");
     if (routines.containsKey(name) || name.equals("Do nothing"))
       throw new IllegalArgumentException("Duplicate autonomous name");
-    var entry = new Entry(factory, qualification);
+    var entry = new Entry(factory);
     if (!prepare(name, entry)) return false;
     routines.put(name, entry);
-    chooser.addOption(name + " [" + qualification + "]", name);
+    chooser.add(name, name);
     return true;
   }
 
@@ -72,11 +65,11 @@ public final class AutoChooser {
 
   /** Rebuild only consumed routines, while disabled. A failed reload is not retried every 20 ms. */
   public void prepareWhileDisabled() {
-    if (DriverStation.isEnabled()) return;
+    if (RobotState.isEnabled()) return;
     for (var item : routines.entrySet())
       if (item.getValue().prepared == null && !item.getValue().preparationFailed) {
         if (!prepare(item.getKey(), item.getValue()))
-          DriverStation.reportWarning("Auto preparation failed: " + item.getKey(), false);
+          DriverStationErrors.reportWarning("Auto preparation failed: " + item.getKey(), false);
       }
   }
 
@@ -87,21 +80,17 @@ public final class AutoChooser {
     Logger.recordOutput("Auto/Selected", selected == null ? "Do nothing" : selected);
     try {
       if (entry == null)
-        active =
-            Commands.run(
-                Robot::stopAll,
-                Robot.actuators().toArray(edu.wpi.first.wpilibj2.command.Subsystem[]::new));
+        active = Commands.run(Robot::stopAll, Robot.actuators().toArray(Subsystem[]::new));
       else {
-        Logger.recordOutput("Auto/Qualification", entry.qualification);
         if (entry.prepared == null)
           throw new IllegalStateException("Selected routine was not prepared while disabled");
         active = entry.prepared;
         entry.prepared = null;
       }
-      edu.wpi.first.wpilibj2.command.CommandScheduler.getInstance().schedule(active);
+      CommandScheduler.getInstance().schedule(active);
     } catch (RuntimeException ex) {
       Robot.stopAll();
-      DriverStation.reportError("Auto refused: " + ex, false);
+      DriverStationErrors.reportError("Auto refused: " + ex, false);
     }
   }
 

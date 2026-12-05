@@ -1,17 +1,11 @@
 package frc.robot;
 
-import edu.wpi.first.hal.AllianceStationID;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.simulation.DriverStationSim;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import edu.wpi.first.wpilibj2.command.Subsystem;
 import frc.robot.auto.AutoChooser;
 import frc.robot.auto.Autos;
 import frc.robot.auto.Navigation;
 import frc.robot.config.ButtonBindings;
 import frc.robot.config.RobotHardware;
 import frc.robot.config.RuntimeConfig;
-import frc.robot.config.SubsystemFactory;
 import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.elevator.Elevator;
@@ -22,6 +16,11 @@ import frc.robot.utils.LoggedTracer;
 import java.util.Set;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.command2.Subsystem;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.hardware.hal.AllianceStationID;
+import org.wpilib.simulation.DriverStationSim;
 
 /** Explicit startup order, with the team's Robot.* access convention preserved in commands. */
 public final class Robot extends LoggedRobot {
@@ -39,32 +38,19 @@ public final class Robot extends LoggedRobot {
   public Robot() {
     mode = RuntimeConfig.mode();
     Telemetry.start(this, mode);
-  }
-
-  @Override
-  public void robotInit() {
-    // Phase 1: assign every global. No commands/defaults/bindings in subsystem constructors.
-    drive = SubsystemFactory.drive(mode);
-    roller =
-        SubsystemFactory.roller(
-            "Example", RobotHardware.ROLLER_ID, RobotHardware.ROLLER_ENABLED, mode);
-    feeder =
-        SubsystemFactory.roller(
-            "Feeder", RobotHardware.FEEDER_ID, RobotHardware.FEEDER_ENABLED, mode);
-    elevator = SubsystemFactory.elevator(mode);
-    arm = SubsystemFactory.arm(mode);
+    drive = new Drive(mode);
+    roller = new Roller("Example", RobotHardware.ROLLER_ID, RobotHardware.ROLLER_ENABLED, mode);
+    feeder = new Roller("Feeder", RobotHardware.FEEDER_ID, RobotHardware.FEEDER_ENABLED, mode);
+    elevator = new Elevator(mode);
+    arm = new Arm(mode);
     vision =
-        SubsystemFactory.vision(mode, drive::addVisionMeasurement, drive::getSimulationGroundTruth);
-    // Phase 2: commands and coordinated policies may safely access all Robot.* globals.
+        new Vision(
+            mode, drive.poseEstimation()::addVisionMeasurement, drive::getSimulationGroundTruth);
     navigation = new Navigation(mode);
     bindings = new ButtonBindings();
     autos = new AutoChooser();
     if (mode != RuntimeConfig.Mode.REAL)
-      autos.register(
-          "Example straight (SIM ONLY)",
-          Autos::exampleStraight,
-          AutoChooser.Qualification.SIM_TESTED);
-    if (mode != RuntimeConfig.Mode.REAL) DriverStation.silenceJoystickConnectionWarning(true);
+      autos.register("Example straight (SIM ONLY)", Autos::exampleStraight);
   }
 
   @Override
@@ -72,6 +58,11 @@ public final class Robot extends LoggedRobot {
     LoggedTracer.reset();
     CommandScheduler.getInstance().run();
     LoggedTracer.record("Scheduler");
+    Logger.recordOutput("Robot/Mode", mode.name());
+    Logger.recordOutput("Robot/Enabled", RobotState.isEnabled());
+    Logger.recordOutput("Robot/Autonomous", RobotState.isAutonomous());
+    Logger.recordOutput("Robot/Teleop", RobotState.isTeleop());
+    Logger.recordOutput("Robot/Test", RobotState.isUtility());
   }
 
   @Override
@@ -102,7 +93,7 @@ public final class Robot extends LoggedRobot {
   }
 
   @Override
-  public void testInit() {
+  public void utilityInit() {
     CommandScheduler.getInstance().cancelAll();
     stopAll();
   }
@@ -110,7 +101,7 @@ public final class Robot extends LoggedRobot {
   @Override
   public void simulationInit() {
     if (mode == RuntimeConfig.Mode.SIM)
-      DriverStationSim.setAllianceStationId(AllianceStationID.Blue1);
+      DriverStationSim.setAllianceStationId(AllianceStationID.BLUE_1);
   }
 
   public static Set<Subsystem> actuators() {
@@ -138,6 +129,7 @@ public final class Robot extends LoggedRobot {
     if (feeder != null) feeder.close();
     if (elevator != null) elevator.close();
     if (arm != null) arm.close();
+    Telemetry.stopRevLogging();
     Logger.end();
     super.close();
   }

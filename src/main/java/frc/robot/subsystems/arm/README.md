@@ -18,8 +18,9 @@ Robot.arm.requestPosition(Radians.of(0.7));
 Robot.arm.atGoal(); // Position AND measured velocity tolerance, not profile completion alone.
 Robot.arm.hold();   // Explicit active hold of measured position.
 Robot.arm.stop();   // Immediate zero voltage, not gravity compensation.
-Robot.arm.goalCommand(Arm.Goal.LOW); // Holds while scheduled; end stops.
 ```
+
+The arm has no `goalCommand` wrapper: issue a direct request, then schedule a command that owns the arm and stops it on end. For coordinated arm + elevator movement, bind or schedule [`../../commands/actions/Stow.java`](../../commands/actions/Stow.java).
 
 Real IO stays uncommissioned until both hardware enablement and `ArmConstants.ABSOLUTE_CALIBRATED` are deliberately set after measurement. Check absolute offset/polarity, current limits, gear ratio, physical limits, load/inertia and gains. If the absolute encoder is not directly geared 1:1 to the shaft, adapt IO/reference reconstruction rather than treating its raw angle as the arm's.
 

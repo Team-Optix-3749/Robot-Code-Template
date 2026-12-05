@@ -3,7 +3,7 @@ package frc.robot.config;
 import com.pathplanner.lib.config.ModuleConfig;
 import com.pathplanner.lib.config.RobotConfig;
 import com.pathplanner.lib.path.PathConstraints;
-import edu.wpi.first.math.system.plant.DCMotor;
+import org.wpilib.math.system.DCMotor;
 
 /** Pathfinding physical model. Example values are NOT measured robot configuration. */
 public final class NavigationConfig {

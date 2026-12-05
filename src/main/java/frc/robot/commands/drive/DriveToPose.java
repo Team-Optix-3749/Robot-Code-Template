@@ -4,12 +4,6 @@ import choreo.util.ChoreoAllianceFlipUtil;
 import com.pathplanner.lib.commands.PathfindingCommand;
 import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.controllers.PPHolonomicDriveController;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.WrapperCommand;
 import frc.robot.Robot;
 import frc.robot.auto.Navigation;
 import frc.robot.config.AutoDriveConfig;
@@ -18,6 +12,14 @@ import frc.robot.utils.HolonomicAutoController;
 import java.util.Set;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.WrapperCommand;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.system.Timer;
 
 /** Native PathPlanner navigation → bounded local recovery/settling → stop. Requires ONLY drive. */
 public final class DriveToPose extends WrapperCommand {
@@ -120,13 +122,12 @@ public final class DriveToPose extends WrapperCommand {
       target = supplier.get();
       if (!HolonomicAutoController.isFinite(target)) return refused("Non-finite navigation target");
       if (allianceRelative) {
-        var alliance = DriverStation.getAlliance();
+        var alliance = MatchState.getAlliance();
         if (alliance.isEmpty()) return refused("Alliance unknown for alliance-relative target");
-        if (alliance.get() == DriverStation.Alliance.Red)
-          target = ChoreoAllianceFlipUtil.flip(target);
+        if (alliance.get() == Alliance.RED) target = ChoreoAllianceFlipUtil.flip(target);
       }
       if (!navigation.ready()) return refused(navigation.fault());
-      if (!healthy() || DriverStation.isDisabled())
+      if (!healthy() || RobotState.isDisabled())
         return refused("Navigation requires healthy/enabled drivetrain feedback");
       // Use the library command directly: no global AutoBuilder or unwanted PathPlanner auto stack.
       Command navigate =
@@ -137,7 +138,7 @@ public final class DriveToPose extends WrapperCommand {
                   Robot.drive::getPose,
                   Robot.drive::getChassisSpeeds,
                   (speeds, feedforwards) -> {
-                    // The example drive uses its own velocity feedforward; do not double-apply
+                    // The drive applies its own velocity feedforward; do not double-apply
                     // forces.
                     if (result == Result.RUNNING && healthy()) {
                       if (!Robot.drive.driveRobotRelative(speeds))
@@ -168,7 +169,7 @@ public final class DriveToPose extends WrapperCommand {
 
     private boolean navigationHealthy() {
       if (result != Result.RUNNING) return false;
-      if (!healthy() || DriverStation.isDisabled())
+      if (!healthy() || RobotState.isDisabled())
         fail("Navigation lost healthy/enabled drivetrain feedback");
       else if (Timer.getTimestamp() - started >= NavigationConfig.NAVIGATION_TIMEOUT_S)
         fail("Navigation timed out, including planner wait");
@@ -179,9 +180,9 @@ public final class DriveToPose extends WrapperCommand {
       var speed = Robot.drive.getChassisSpeeds();
       return Robot.drive.isHealthy()
           && HolonomicAutoController.isFinite(Robot.drive.getPose())
-          && Double.isFinite(speed.vxMetersPerSecond)
-          && Double.isFinite(speed.vyMetersPerSecond)
-          && Double.isFinite(speed.omegaRadiansPerSecond);
+          && Double.isFinite(speed.vx)
+          && Double.isFinite(speed.vy)
+          && Double.isFinite(speed.omega);
     }
 
     void fail(String reason) {

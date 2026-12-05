@@ -4,13 +4,14 @@ import com.pathplanner.lib.path.GoalEndState;
 import com.pathplanner.lib.path.PathConstraints;
 import com.pathplanner.lib.path.PathPlannerPath;
 import com.pathplanner.lib.pathfinding.Pathfinder;
-import edu.wpi.first.math.Pair;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Translation2d;
 import java.util.List;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.util.Pair;
 
 /**
- * Deterministic path availability; native PathPlanner still generates and follows the trajectory.
+ * Deterministic availability seam; native PathPlanner still generates and follows the trajectory.
  */
 public final class FakePathfinder implements Pathfinder {
   public Translation2d start = new Translation2d(), goal = new Translation2d();
@@ -26,7 +27,7 @@ public final class FakePathfinder implements Pathfinder {
   @Override
   public PathPlannerPath getCurrentPath(PathConstraints constraints, GoalEndState end) {
     available = false;
-    var tangent = goal.minus(start).getAngle();
+    var tangent = goal.minus(start).getAngle().orElse(new Rotation2d());
     return new PathPlannerPath(
         PathPlannerPath.waypointsFromPoses(new Pose2d(start, tangent), new Pose2d(goal, tangent)),
         constraints,

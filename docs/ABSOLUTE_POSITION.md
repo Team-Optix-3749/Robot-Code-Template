@@ -26,13 +26,12 @@ var resolver = new AbsolutePositionResolver(
     9.8);
 var result = resolver.resolve(firstAbsoluteTurns, secondAbsoluteTurns);
 if (result.valid()) {
-  // Check health, aligned timestamps, stationarity and units BEFORE establishing a reference.
+  // Check health, timestamps, stationarity and uncertainty before seeding, while disabled.
   boolean accepted = Robot.elevator.seedReconstructedPosition(
       Meters.of(result.positionRotations() * metersPerMechanismRotation));
-  // Log/handle accepted == false; this method is disabled-only and requires healthy feedback.
+  // Log rejected results instead of assuming zero.
 } else {
   // Stay unreferenced (or apply a deliberately reviewed existing-reference policy).
-  // Log result.status(); never replace a failure with position 0.
 }
 ```
 

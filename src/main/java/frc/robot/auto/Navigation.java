@@ -5,18 +5,17 @@ import com.pathplanner.lib.commands.PathfindingCommand;
 import com.pathplanner.lib.pathfinding.Pathfinder;
 import com.pathplanner.lib.pathfinding.Pathfinding;
 import com.pathplanner.lib.util.FlippingUtil;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
 import frc.robot.commands.drive.DriveToPose;
 import frc.robot.config.NavigationConfig;
 import frc.robot.config.RuntimeConfig;
 import frc.robot.config.VisionConfig;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.math.geometry.Pose2d;
 
-/** PathPlanner setup only. PathPlanner owns map loading, validation and pathfinding. */
+/** PathPlanner setup; PathPlanner owns map loading, validation, and pathfinding. */
 public final class Navigation {
   private final boolean ready;
   private final RuntimeConfig.Mode mode;
@@ -29,9 +28,7 @@ public final class Navigation {
     Logger.recordOutput("Navigation/HardwareInhibited", !ready);
   }
 
-  /**
-   * Planner seam for deterministic tests. No planner algorithm or map logic is implemented here.
-   */
+  /** Planner seam for deterministic tests; no planner or map logic is implemented here. */
   public Navigation(Pathfinder planner) {
     mode = RuntimeConfig.Mode.SIM;
     ready = true;
@@ -40,9 +37,12 @@ public final class Navigation {
   }
 
   private static void configureField() {
-    ChoreoAllianceFlipUtil.setYear(2026);
-    FlippingUtil.fieldSizeX = VisionConfig.APRILTAG_FIELD.getFieldLength();
-    FlippingUtil.fieldSizeY = VisionConfig.APRILTAG_FIELD.getFieldWidth();
+    double fieldLength = VisionConfig.APRILTAG_FIELD.getFieldLength();
+    double fieldWidth = VisionConfig.APRILTAG_FIELD.getFieldWidth();
+    ChoreoAllianceFlipUtil.setFlipper(
+        ChoreoAllianceFlipUtil.Flipper.rotatedAround(fieldLength, fieldWidth));
+    FlippingUtil.fieldSizeX = fieldLength;
+    FlippingUtil.fieldSizeY = fieldWidth;
     FlippingUtil.symmetryType = FlippingUtil.FieldSymmetry.kRotational;
   }
 
@@ -72,7 +72,7 @@ public final class Navigation {
   public Command warmup() {
     if (!ready || mode == RuntimeConfig.Mode.REPLAY) return Commands.none();
     return PathfindingCommand.warmupCommand()
-        .onlyWhile(DriverStation::isDisabled)
+        .onlyWhile(org.wpilib.driverstation.RobotState::isDisabled)
         .ignoringDisable(true);
   }
 }

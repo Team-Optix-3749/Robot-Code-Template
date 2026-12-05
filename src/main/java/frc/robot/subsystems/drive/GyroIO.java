@@ -13,6 +13,11 @@ public interface GyroIO extends AutoCloseable {
 
   default void updateInputs(GyroInputs inputs) {}
 
+  /** Writes yaw radians and its source timestamp token into {@code row} and {@code timestamps}. */
+  default boolean readOdometry(double[] row, int offset, long[] timestamps, int timestampOffset) {
+    return false;
+  }
+
   default void setSimYawRate(double radiansPerSecond) {}
 
   @Override

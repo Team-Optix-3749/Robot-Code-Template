@@ -2,14 +2,14 @@ package frc.robot.auto;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import edu.wpi.first.hal.AllianceStationID;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
 import frc.robot.Robot;
 import frc.robot.testing.FakeRobot;
 import frc.robot.testing.RobotTestBase;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.hardware.hal.AllianceStationID;
 
 class AutoRoutineCommandTest extends RobotTestBase {
   private AutoRoutineCommand session(String name) {
@@ -21,7 +21,7 @@ class AutoRoutineCommandTest extends RobotTestBase {
   @Test
   void nativeActionsOwnTheirRequirementsAndAreCancelledOnModeChange() {
     var fake = track(new FakeRobot());
-    enableAuto(AllianceStationID.Blue1);
+    enableAuto(AllianceStationID.BLUE_1);
     tick();
     var ended = new AtomicBoolean();
     var auto = session("Owned native commands");
@@ -43,7 +43,7 @@ class AutoRoutineCommandTest extends RobotTestBase {
   @Test
   void unknownAllianceDoesNotStartActionsOrCancelUnrelatedCommands() {
     track(new FakeRobot());
-    enableAuto(AllianceStationID.Unknown);
+    enableAuto(AllianceStationID.UNKNOWN);
     tick();
     var unrelated = Commands.run(() -> {});
     scheduler.schedule(unrelated);
@@ -60,7 +60,7 @@ class AutoRoutineCommandTest extends RobotTestBase {
   @Test
   void missingInitialPoseFailsWithoutNativeKillCancellingUnrelatedCommands() {
     track(new FakeRobot());
-    enableAuto(AllianceStationID.Blue1);
+    enableAuto(AllianceStationID.BLUE_1);
     tick();
     var unrelated = Commands.idle();
     var auto = session("Missing export");
@@ -76,7 +76,7 @@ class AutoRoutineCommandTest extends RobotTestBase {
   @Test
   void globalWatchdogStopsAllAndCancelsScheduledChildren() {
     var fake = track(new FakeRobot());
-    enableAuto(AllianceStationID.Blue1);
+    enableAuto(AllianceStationID.BLUE_1);
     tick();
     var auto = session("Watchdog");
     auto.start(Commands.run(() -> fake.feeder.setVoltage(3), Robot.feeder));
@@ -90,7 +90,7 @@ class AutoRoutineCommandTest extends RobotTestBase {
   @Test
   void failedStageNeverInitializesTheNextAction() {
     track(new FakeRobot());
-    enableAuto(AllianceStationID.Blue1);
+    enableAuto(AllianceStationID.BLUE_1);
     tick();
     var advanced = new AtomicBoolean();
     var auto = session("Stage timeout");
@@ -109,7 +109,7 @@ class AutoRoutineCommandTest extends RobotTestBase {
   @Test
   void initializationAndCleanupExceptionsStillStopOutputs() {
     var fake = track(new FakeRobot());
-    enableAuto(AllianceStationID.Blue1);
+    enableAuto(AllianceStationID.BLUE_1);
     tick();
     var child =
         new Command() {
@@ -140,7 +140,7 @@ class AutoRoutineCommandTest extends RobotTestBase {
   @Test
   void cleanupExceptionCannotAdvanceSequence() {
     track(new FakeRobot());
-    enableAuto(AllianceStationID.Blue1);
+    enableAuto(AllianceStationID.BLUE_1);
     tick();
     var advanced = new AtomicBoolean();
     var auto = session("Cleanup blocks advancement");
@@ -164,7 +164,7 @@ class AutoRoutineCommandTest extends RobotTestBase {
   @Test
   void queuedTriggerCannotStartAnotherActionAfterFailure() {
     track(new FakeRobot());
-    enableAuto(AllianceStationID.Blue1);
+    enableAuto(AllianceStationID.BLUE_1);
     tick();
     var advanced = new AtomicBoolean();
     var auto = session("Queued actions");
@@ -178,7 +178,7 @@ class AutoRoutineCommandTest extends RobotTestBase {
   @Test
   void cancelAndDisableCleanUpNativeEventsWithoutCancellingUnrelatedCommands() {
     var fake = track(new FakeRobot());
-    enableAuto(AllianceStationID.Blue1);
+    enableAuto(AllianceStationID.BLUE_1);
     tick();
     var unrelated = Commands.run(() -> {});
     var auto = session("Cancel");
@@ -195,13 +195,13 @@ class AutoRoutineCommandTest extends RobotTestBase {
   @Test
   void changedAllianceRefusesToFlipHalfwayThroughPlayback() {
     track(new FakeRobot());
-    enableAuto(AllianceStationID.Blue1);
+    enableAuto(AllianceStationID.BLUE_1);
     tick();
     var auto = session("Alliance snapshot");
     auto.start(Commands.idle());
     scheduler.schedule(auto);
     tick(4);
-    enableAuto(AllianceStationID.Red1);
+    enableAuto(AllianceStationID.RED_1);
     tick(2);
     assertEquals(AutoRunContext.Result.FAILED, auto.context().result());
     assertFalse(auto.context().flipped());

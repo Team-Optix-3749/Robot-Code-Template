@@ -1,17 +1,16 @@
 # Optix FRC Template
 
-A Java 17 / WPILib 2026 starting point, extracted from Team 3749's 2026 robot code. The Gradle project is now **at the repository root**—open this folder in WPILib VS Code, not the former `Template/` subfolder.
+A Java 25 / WPILib 2027.0.0-alpha-8 starting point for Systemcore, extracted from Team 3749's 2026 robot code. The Gradle project is **at the repository root**—open this folder in WPILib VS Code, not the former `Template/` subfolder.
 
-**This is a development template, not commissioned robot software.** All example motor/device groups are disabled on real hardware, the arm and swerve calibrations are unset, and no camera is enabled. The examples work in desktop simulation without changing those safeguards. No real mechanism, autonomous routine, or calibration is competition-approved by this repository.
+**This is a preview template, not a kickoff or competition release, and not commissioned robot software.** All example motor/device groups are disabled on real hardware, the arm and swerve calibrations are unset, and no camera is enabled. The examples work in desktop simulation without changing those safeguards. No real mechanism, autonomous routine, or calibration is competition-approved by this repository. See the [WPILib 2027 alpha 8 release notes](https://github.com/wpilibsuite/allwpilib/releases/tag/v2027.0.0-alpha-8), [commissioning](docs/BRINGUP.md) and [desktop examples](docs/TESTING.md).
 
 ## Start here
 
-1. Install the WPILib 2026 development tools (including Java 17).
+1. Install WPILib 2027.0.0-alpha-8 with Java 25 and a Systemcore image 14+.
 2. Open this repository and run:
    ```sh
-   ./gradlew test                 # Math, fake IO, scheduler and closed-loop simulation
-   ./gradlew robotSmokeTest       # Full robot startup, record and replay in separate JVMs
    ./gradlew build                # Compile/package, formatting check and both test suites
+   ./gradlew run                  # Desktop simulation; replay flags are documented in testing
    ```
    On Windows, use `gradlew.bat` instead of `./gradlew`.
 3. Read [the architecture](docs/ARCHITECTURE.md) and the relevant [example subsystem](#example-subsystems).
@@ -23,7 +22,7 @@ Useful commands:
 ./gradlew test --tests 'frc.robot.subsystems.roller.RollerTest'
 ./gradlew spotlessApply           # Explicitly format Java; inspect the resulting diff
 ./gradlew spotlessCheck
-./gradlew simulateJava            # Mechanism/control development, not driver practice
+./gradlew run                     # Desktop simulation or replay, not driver practice
 ./gradlew deploy                  # Only after hardware review and configuration
 ```
 
@@ -32,7 +31,7 @@ Reports: `build/reports/tests/test/index.html` and `build/reports/tests/robotSmo
 ## What is standardized
 
 - Commands keep using **`Robot.drive`, `Robot.roller`, `Robot.elevator`, `Robot.arm`, ...**. No subsystem-injected command style is required.
-- Subsystems receive **IO in their constructors**. Only `config/SubsystemFactory.java` chooses real, simulated or no-op replay IO.
+- Subsystems receive **IO in their constructors**, and each production constructor selects real, simulated or no-op replay IO.
 - Every actuator follows **acquire inputs → `Logger.processInputs` → derive/control → guard outputs → log outputs**.
 - Goals, control modes and reference provenance are distinct. `stop()` means **zero voltage**, not active hold.
 - Public mechanism requests use WPILib units; IO and internal math use explicitly named SI-unit primitives.
@@ -54,7 +53,7 @@ Each includes an IO interface, Spark real IO, WPILib physics simulation, no-op r
 
 ## Autonomous and logging
 
-Autonomous uses native Choreo factories, routines, splits and timed/spatial events, with automatic bounded arrival recovery before advancing or branching. PathPlanner is used only for drivetrain-only navigate → align → stop commands. Per-run results, owned action cleanup, measured settling, AdvantageKit/replay, URCL and build/Git metadata remain. The template does not add another planner, marker dispatcher, navgrid parser or trajectory-validation layer.
+Autonomous uses native Choreo factories, routines, splits and timed/spatial events, with automatic bounded arrival recovery before advancing or branching. PathPlanner is used only for drivetrain-only navigate → align → stop commands. Per-run results, owned action cleanup, measured settling, AdvantageKit/replay, REV status logging and build/Git metadata remain. The template does not add another planner, marker dispatcher, navgrid parser or trajectory-validation layer.
 
 - [Choreo routines, arrival/branching and drive-to-pose](docs/AUTONOMOUS.md)
 - [Replay and log verification](docs/TESTING.md#record-and-replay)

@@ -19,7 +19,7 @@ auto.start(Commands.sequence(
 return auto;
 ```
 
-`Autos.exampleStraight()` is the complete desktop example. `AutoChooser` retains AdvantageKit's logged selection and qualification labels. It prepares commands on registration and rebuilds consumed commands in `disabledPeriodic()`, never by loading paths in `autonomousInit()`. The default is **Do nothing**. No driving choice is registered on real hardware by default.
+`Autos.exampleStraight()` is the complete desktop example. `AutoChooser` publishes plain logged names and keeps **Do nothing** as the default. It prepares commands on registration and rebuilds consumed commands in `disabledPeriodic()`, never by loading paths in `autonomousInit()`. `Robot` registers **Example straight (SIM ONLY)** only outside `REAL`; no driving choice is registered on real hardware by default.
 
 A prepared session is single-use. Construct a fresh one for another run; the chooser does this while disabled. `context()` exposes the alliance snapshot, elapsed time, current action, result and failure reason.
 
@@ -67,7 +67,7 @@ return auto;
 
 A failed checkpoint never publishes arrival or evaluates the continuation. Review every possible route's pose/heading/velocity connections in Choreo and test both branch outcomes on both alliances. There is no custom branch graph or hidden sum of mutually exclusive paths.
 
-Budget the common work plus the **longest possible branch**, including mechanism deadlines and correction allowances. `checkpointSeconds()` includes the segment's native duration plus a shared start/end recovery allowance. The runtime checkpoint deadline enforces that allowance. `AutoDriveConfig.MAX_PLANNED_DURATION_S` is 19.5 s from the 2026 baseline; verify the game's actual duration.
+Budget the common work plus the **longest possible branch**, including mechanism deadlines and correction allowances. `checkpointSeconds()` includes the segment's native duration plus a shared start/end recovery allowance. The runtime checkpoint deadline enforces that allowance. `AutoDriveConfig.MAX_PLANNED_DURATION_S` is 19.5 s from the 2026 baseline; the dimensions, field geometry and auto duration remain examples and must be replaced or qualified after kickoff.
 
 ## Native timed and spatial events
 
@@ -106,11 +106,11 @@ Native trajectories and events are scheduled by Choreo. The supervisor **does no
 ```java
 auto.start(Commands.sequence(auto.resetAtStart(path), auto.followAndSettle(path)));
 auto.onArrival(path, Commands.sequence(
-    auto.action("Shoot", 5.5, new Shoot(1.0, auto.context()::fail)),
+    auto.action("Shoot", 5.5, new frc.robot.commands.actions.Shoot(1.0, auto.context()::fail)),
     auto.finish()));
 ```
 
-`Shoot` still uses the shared measured readiness/dwell policy. Initial readiness timeout never enables feed; readiness loss immediately pauses normal feed. Force feed remains a separate explicit operator action, not autonomous recovery.
+`frc.robot.commands.actions.Shoot` still uses the shared measured readiness/dwell policy. Initial readiness timeout never enables feed; readiness loss immediately pauses normal feed. Force feed remains a separate explicit operator action, not autonomous recovery.
 
 ## Drivetrain-only drive-to-pose
 
@@ -128,7 +128,7 @@ This command requires **only `Robot.drive`**. It reads the current robot state a
 
 Raw PathPlanner pathfinding may finish within 0.5 m without correcting rotation, or finish by trajectory time. The final alignment is intentional and tests include these nearby-target cases. Planner wait/navigation and final correction have bounded deadlines; cancellation always stops drive. The target rotation is robot facing, not a required direction of approach. Use an intermediate approach pose when approach direction matters.
 
-Absolute targets use the global **blue-origin field frame** and are never alliance-flipped. `driveToAlliancePose(() -> blueAuthoredPose)` flips once at initialization, refusing unknown alliance. Choreo and PathPlanner are configured for 2026 rotational symmetry and the current field dimensions.
+Absolute targets use the global **blue-origin field frame** and are never alliance-flipped. `driveToAlliancePose(() -> blueAuthoredPose)` flips once at initialization, refusing unknown alliance. Choreo and PathPlanner use the explicit 2026 REBUILT welded field and its rotational symmetry as the desktop reference; replace and qualify the field, dimensions and game timing after kickoff.
 
 PathPlanner owns its normal GUI configuration, navgrid loading and pathfinding. Configure field obstacles/clearance in the PathPlanner GUI when needed; the template does **not** ship or parse a custom navgrid. This does not make navigation collision-proof or provide automatic robot detection. Qualify actual field configuration, bumpers/mechanism clearance, model parameters and approach corridors before use.
 
@@ -140,6 +140,6 @@ The drive retains its own measured velocity PID/feedforward. Native PathPlanner 
 
 `LoggedPathfinder` adapts the AdvantageKit-compatible adapter linked from PathPlanner's documentation. It logs asynchronous path availability and generated points. Replay restores those results and **does not construct a LocalADStar planner or start its thread**. Complete native-planner recording/replay runs in fresh JVMs; ordinary control tests use a deterministic fake planner without replacing PathPlanner's trajectory generation/controller.
 
-Chooser statuses (`DRAFT`, `SIM_TESTED`, `HARDWARE_TESTED`, `COMPETITION_APPROVED`) describe evidence, not authorization to move. Record actual hardware results using [BRINGUP.md](BRINGUP.md). The analytic `ExampleStraight` is desktop-only. The pinned 2026 `SweepNFill` tests native playback, events and settling on both alliances, not old seasonal mechanisms.
+Chooser names are plain routine names, not evidence labels. The analytic `ExampleStraight` is desktop-only. The pinned 2026 `SweepNFill` tests native playback, events and settling on both alliances, not old seasonal mechanisms. Record physical evidence using [BRINGUP.md](BRINGUP.md).
 
 Library references: [Choreo AutoFactory/routines](https://choreo.autos/choreolib/auto-factory/), [Choreo editing](https://choreo.autos/usage/editing-paths/), [PathPlanner pathfinding](https://pathplanner.dev/pplib-pathfinding.html), [WPILib command compositions](https://docs.wpilib.org/en/stable/docs/software/commandbased/command-compositions.html).

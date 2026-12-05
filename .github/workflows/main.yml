@@ -4,13 +4,14 @@ permissions:
   contents: read
 jobs:
   check:
-    runs-on: ubuntu-latest
-    container: wpilib/roborio-cross-ubuntu:2026-22.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
-      - name: Allow Git metadata in container
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      - name: Build, formatting, unit and process-isolated robot tests
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Build, unit and process-isolated robot tests
         run: ./gradlew build --no-daemon
       - name: Publish diagnostics even after failure
         if: always()

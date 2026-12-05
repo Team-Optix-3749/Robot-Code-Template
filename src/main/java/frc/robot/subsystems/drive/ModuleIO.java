@@ -28,6 +28,14 @@ public interface ModuleIO extends AutoCloseable {
 
   default void updateInputs(ModuleInputs inputs) {}
 
+  /**
+   * Writes drive meters, steering radians, and the two source timestamp tokens. The tokens occupy
+   * consecutive entries in {@code timestamps} starting at {@code timestampOffset}.
+   */
+  default boolean readOdometry(double[] row, int offset, long[] timestamps, int timestampOffset) {
+    return false;
+  }
+
   default void setVoltage(double driveVolts, double turnVolts) {}
 
   default boolean setBrakeMode(boolean brake) {

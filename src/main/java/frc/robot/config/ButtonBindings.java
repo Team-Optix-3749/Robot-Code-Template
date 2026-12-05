@@ -1,26 +1,28 @@
 package frc.robot.config;
 
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import frc.robot.Robot;
-import frc.robot.commands.ExampleActions;
-import frc.robot.commands.Shoot;
-import frc.robot.subsystems.arm.Arm;
-import frc.robot.subsystems.elevator.Elevator;
+import frc.robot.commands.OperatorCommands;
+import frc.robot.commands.actions.Shoot;
+import frc.robot.commands.actions.Stow;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.button.CommandXboxController;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.math.util.MathUtil;
 
-/**
- * Owns the exact command instances bound to this controller. Register once, after all subsystems.
- */
+/** Owns the controller's command instances; register once after all subsystems. */
 public final class ButtonBindings {
   private final CommandXboxController driver = new CommandXboxController(0);
 
   public ButtonBindings() {
+    driver.getController().setLeftXDeadband(0);
+    driver.getController().setLeftYDeadband(0);
+    driver.getController().setRightXDeadband(0);
     Robot.drive.setDefaultCommand(
         Commands.run(
                 () -> {
-                  if (!DriverStation.isTeleopEnabled()) {
+                  if (!RobotState.isTeleopEnabled()) {
                     Robot.drive.stopModules();
                     return;
                   }
@@ -33,29 +35,19 @@ public final class ButtonBindings {
                   double omega =
                       -MathUtil.applyDeadband(driver.getRightX(), 0.08)
                           * DriveConstants.MAX_OMEGA_RADPS;
-                  // Driver forward follows alliance, but odometry stays in the blue-origin field
+                  // Driver forward follows alliance while odometry stays in the blue-origin field
                   // frame.
-                  boolean red =
-                      DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue)
-                          == DriverStation.Alliance.Red;
+                  boolean red = MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED;
                   Robot.drive.driveFieldRelative(red ? -vx : vx, red ? -vy : vy, omega);
                 },
                 Robot.drive)
             .finallyDo(Robot.drive::stopModules)
             .withName("Teleop drive"));
-    // Normal shooting and force feeding are intentionally different controls.
-    driver.rightTrigger().and(DriverStation::isTeleopEnabled).whileTrue(new Shoot());
-    driver.b().and(DriverStation::isTeleopEnabled).whileTrue(ExampleActions.forceFeed());
-    driver.leftBumper().and(DriverStation::isTeleopEnabled).onTrue(Robot.elevator.homeCommand());
-    driver
-        .a()
-        .and(DriverStation::isTeleopEnabled)
-        .whileTrue(
-            Robot.elevator
-                .goalCommand(Elevator.Goal.STOW)
-                .alongWith(Robot.arm.goalCommand(Arm.Goal.STOW)));
-    // No kCancelIncoming: stop/reset must be able to abort homing or any coordinated action.
-    driver.x().and(DriverStation::isEnabled).onTrue(ExampleActions.stopAll());
-    driver.start().and(DriverStation::isEnabled).onTrue(ExampleActions.stopAll());
+    driver.rightTrigger().and(RobotState::isTeleopEnabled).whileTrue(new Shoot());
+    driver.leftBumper().and(RobotState::isTeleopEnabled).onTrue(Robot.elevator.homeCommand());
+    driver.a().and(RobotState::isTeleopEnabled).whileTrue(new Stow());
+    driver.b().and(RobotState::isTeleopEnabled).whileTrue(OperatorCommands.forceFeed());
+    driver.x().and(RobotState::isEnabled).onTrue(OperatorCommands.stopAll());
+    driver.menu().and(RobotState::isEnabled).onTrue(OperatorCommands.stopAll());
   }
 }

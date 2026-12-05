@@ -1,27 +1,30 @@
 plugins {
     id 'java'
-    id 'edu.wpi.first.GradleRIO' version '2026.2.1'
+    id 'application'
+    id 'org.wpilib.GradleRIO' version '2027.0.0-alpha-8'
     id 'com.peterabeles.gversion' version '1.10'
-    id 'com.diffplug.spotless' version '6.25.0'
+    id 'com.diffplug.spotless' version '8.6.0'
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
 }
 
 def ROBOT_MAIN_CLASS = 'frc.robot.Main'
 deploy {
     targets {
-        roborio(getTargetTypeClass('RoboRIO')) {
-            team = project.frc.getTeamNumber()
-            debug = project.frc.getDebugOrDefault(false)
+        systemcore(getTargetTypeClass('SystemCore')) {
+            team = project.wpilib.getTeamNumber()
+            useDefaultSystemcoreHostName()
+            debug = project.wpilib.getDebugOrDefault(false)
             artifacts {
-                frcJava(getArtifactTypeClass('FRCJavaArtifact')) {}
-                frcStaticFileDeploy(getArtifactTypeClass('FileTreeArtifact')) {
+                wpilibJava(getArtifactTypeClass('WPILibJavaArtifact')) {
+                    debugJni = false
+                }
+                wpilibStaticFileDeploy(getArtifactTypeClass('FileTreeArtifact')) {
                     files = project.fileTree('src/main/deploy')
-                    directory = '/home/lvuser/deploy'
-                    // Deploy owns this directory. Removed paths must not survive on the robot.
+                    directory = '/home/systemcore/deploy'
                     deleteOldFiles = true
                 }
             }
@@ -29,17 +32,17 @@ deploy {
     }
 }
 
-def deployArtifact = deploy.targets.roborio.artifacts.frcJava
-wpi.java.debugJni = false
+def deployArtifact = deploy.targets.systemcore.artifacts.wpilibJava
+wpi.java.runSimWithDebugJni = false
 repositories { mavenCentral() }
 dependencies {
     annotationProcessor wpi.java.deps.wpilibAnnotations()
     implementation wpi.java.deps.wpilib()
     implementation wpi.java.vendor.java()
-    roborioDebug wpi.java.deps.wpilibJniDebug(wpi.platforms.roborio)
-    roborioDebug wpi.java.vendor.jniDebug(wpi.platforms.roborio)
-    roborioRelease wpi.java.deps.wpilibJniRelease(wpi.platforms.roborio)
-    roborioRelease wpi.java.vendor.jniRelease(wpi.platforms.roborio)
+    systemcoreDebug wpi.java.deps.wpilibJniDebug(wpi.platforms.systemcore)
+    systemcoreDebug wpi.java.vendor.jniDebug(wpi.platforms.systemcore)
+    systemcoreRelease wpi.java.deps.wpilibJniRelease(wpi.platforms.systemcore)
+    systemcoreRelease wpi.java.vendor.jniRelease(wpi.platforms.systemcore)
     nativeDebug wpi.java.deps.wpilibJniDebug(wpi.platforms.desktop)
     nativeDebug wpi.java.vendor.jniDebug(wpi.platforms.desktop)
     simulationDebug wpi.sim.enableDebug()
@@ -73,19 +76,17 @@ tasks.register('robotSmokeTest', Test) {
 check.dependsOn robotSmokeTest
 
 wpi.sim.addGui().defaultEnabled = false
-wpi.sim.addDriverstation().defaultEnabled = !Boolean.getBoolean('replay')
+wpi.sim.addDriverstation().defaultEnabled = !(Boolean.getBoolean('replay') || 'true'.equalsIgnoreCase(System.getenv('REPLAY')))
+application.mainClass = ROBOT_MAIN_CLASS
+deployArtifact.configureApplication(application)
+wpi.java.configureApplication(application)
+wpi.java.configureTestTasks(test)
+wpi.java.configureTestTasks(robotSmokeTest)
 jar {
-    from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
     from('src') { into 'backup/src' }
     from('vendordeps') { into 'backup/vendordeps' }
     from('build.gradle') { into 'backup' }
-    manifest edu.wpi.first.gradlerio.GradleRIOPlugin.javaManifest(ROBOT_MAIN_CLASS)
-    duplicatesStrategy = DuplicatesStrategy.INCLUDE
 }
-deployArtifact.jarTask = jar
-wpi.java.configureExecutableTasks(jar)
-wpi.java.configureTestTasks(test)
-wpi.java.configureTestTasks(robotSmokeTest)
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.compilerArgs.add '-XDstringConcat=inline'
@@ -118,11 +119,10 @@ tasks.register('eventDeploy') {
         if (!gradle.startParameter.taskNames.any { it.toLowerCase().contains('deploy') }) return
         def branch = providers.exec { commandLine 'git', 'branch', '--show-current' }.standardOutput.asText.get().trim()
         if (!branch.startsWith('event')) return
-        exec { commandLine 'git', 'add', '-A' }
+        providers.exec { commandLine 'git', 'add', '-A' }.result.get()
         def changes = providers.exec { commandLine 'git', 'diff', '--cached', '--name-only' }.standardOutput.asText.get().trim()
         if (changes) {
-            // A failed snapshot fails deploy rather than silently losing build provenance.
-            exec { commandLine 'git', 'commit', '-m', "Event snapshot ${new Date().format('yyyy-MM-dd HH:mm:ss z')}" }
+            providers.exec { commandLine 'git', 'commit', '-m', "Event snapshot ${new Date().format('yyyy-MM-dd HH:mm:ss z')}" }.result.get()
         }
     }
 }
@@ -131,7 +131,7 @@ createVersionFile.dependsOn eventDeploy
 spotless {
     java {
         target 'src/**/*.java'
-        googleJavaFormat('1.22.0')
+        googleJavaFormat('1.28.0')
         removeUnusedImports()
         trimTrailingWhitespace()
         endWithNewline()

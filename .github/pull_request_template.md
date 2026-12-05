@@ -11,6 +11,6 @@
 Calibration, limits, reference overrides, binding changes:
 
 ## Still unverified
-Simulation-tested / hardware-tested / competition-approved:
+What was tested on the robot? What is still unverified?
 
 Reviewer and hardware bring-up owner (if applicable):

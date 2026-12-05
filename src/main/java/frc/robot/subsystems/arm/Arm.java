@@ -1,18 +1,18 @@
 package frc.robot.subsystems.arm;
 
-import static edu.wpi.first.units.Units.Radians;
+import static org.wpilib.units.Units.Radians;
 
-import edu.wpi.first.math.controller.ProfiledPIDController;
-import edu.wpi.first.math.trajectory.TrapezoidProfile;
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import frc.robot.config.RobotHardware;
 import frc.robot.config.RuntimeConfig;
 import frc.robot.utils.MiscUtils;
 import frc.robot.utils.ReferenceSource;
 import frc.robot.utils.TunableInput;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.math.controller.ProfiledPIDController;
+import org.wpilib.math.trajectory.TrapezoidProfile;
+import org.wpilib.units.measure.Angle;
 
 /** Absolute, limited-travel arm. Position goals do not also encode stopped/homing states. */
 public final class Arm extends SubsystemBase implements AutoCloseable {
@@ -41,6 +41,19 @@ public final class Arm extends SubsystemBase implements AutoCloseable {
   private ReferenceSource reference = ReferenceSource.UNREFERENCED;
   private double goalRad, outputVolts;
   private String fault = "";
+
+  public Arm(RuntimeConfig.Mode runtimeMode) {
+    this(ioFor(runtimeMode), runtimeMode);
+  }
+
+  private static ArmIO ioFor(RuntimeConfig.Mode runtimeMode) {
+    return switch (runtimeMode) {
+      case REAL ->
+          RobotHardware.ARM_ENABLED ? new ArmIOSpark(RobotHardware.ARM_ID) : new ArmIO() {};
+      case SIM -> new ArmIOSim();
+      case REPLAY -> new ArmIO() {};
+    };
+  }
 
   public Arm(ArmIO io, RuntimeConfig.Mode runtimeMode) {
     this.io = io;
@@ -131,11 +144,6 @@ public final class Arm extends SubsystemBase implements AutoCloseable {
             ArmConstants.VELOCITY_TOLERANCE_RAD_PER_SEC);
   }
 
-  public Command goalCommand(Goal goal) {
-    return startEnd(() -> requestGoal(goal), this::stop).withName("Arm " + goal);
-  }
-
-  @Override
   public void periodic() {
     io.updateInputs(inputs);
     Logger.processInputs("Arm", inputs);
@@ -145,7 +153,7 @@ public final class Arm extends SubsystemBase implements AutoCloseable {
       reference = ReferenceSource.UNREFERENCED;
       fault = "Invalid or uncalibrated absolute feedback/configuration";
     } else reference = ReferenceSource.ABSOLUTE_SENSOR;
-    if (DriverStation.isDisabled()) stop();
+    if (RobotState.isDisabled()) stop();
     outputVolts =
         mode == ControlMode.POSITION
             ? controller.calculate(inputs.positionRad, goalRad) + kG * Math.cos(inputs.positionRad)

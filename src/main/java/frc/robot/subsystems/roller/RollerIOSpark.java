@@ -4,6 +4,7 @@ import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import com.revrobotics.spark.config.SparkMaxConfig;
+import frc.robot.config.RobotHardware;
 import frc.robot.utils.MiscUtils;
 import frc.robot.utils.SparkUtils;
 
@@ -12,36 +13,43 @@ public final class RollerIOSpark implements RollerIO {
   private final boolean configured;
 
   public RollerIOSpark(int canId) {
-    motor = new SparkMax(canId, MotorType.kBrushless);
+    motor = new SparkMax(RobotHardware.MECHANISM_CAN_PORT, canId, MotorType.kBrushless);
     var config = new SparkMaxConfig();
     config
         .inverted(RollerConstants.INVERTED)
         .idleMode(IdleMode.kCoast)
         .smartCurrentLimit(RollerConstants.CURRENT_LIMIT_AMPS);
-    config
-        .encoder
-        .positionConversionFactor(2 * Math.PI / RollerConstants.GEAR_RATIO)
-        .velocityConversionFactor(2 * Math.PI / RollerConstants.GEAR_RATIO / 60);
     configured = SparkUtils.configure(motor, config);
   }
 
   @Override
   public void updateInputs(RollerInputs inputs) {
-    var position = SparkUtils.read(motor, motor.getEncoder()::getPosition);
-    var velocity = SparkUtils.read(motor, motor.getEncoder()::getVelocity);
-    var current = SparkUtils.read(motor, motor::getOutputCurrent);
+    var position = motor.getEncoder().getPosition();
+    var velocity = motor.getEncoder().getVelocity();
+    var current = motor.getOutputCurrent();
     var output = SparkUtils.readAppliedVoltage(motor);
     var status = SparkUtils.readStatus(motor);
+    double positionTurns = position.get(Double.NaN);
+    double velocityRpm = velocity.get(Double.NaN);
+    double currentAmps = current.get(Double.NaN);
     inputs.connected =
-        position.valid() && velocity.valid() && current.valid() && output.valid() && status.valid();
+        position.isValid()
+            && velocity.isValid()
+            && current.isValid()
+            && output.valid()
+            && status.valid()
+            && Double.isFinite(positionTurns)
+            && Double.isFinite(velocityRpm)
+            && Double.isFinite(currentAmps);
     inputs.hardwareFault = status.hardwareFault();
     inputs.resetDetected = status.resetDetected();
     inputs.faultBits = status.faultBits();
     inputs.warningBits = status.warningBits();
     inputs.configured = configured;
-    inputs.positionRad = position.value();
-    inputs.velocityRadPerSec = velocity.value();
-    inputs.currentAmps = current.value();
+    double radiansPerTurn = 2 * Math.PI / RollerConstants.GEAR_RATIO;
+    inputs.positionRad = positionTurns * radiansPerTurn;
+    inputs.velocityRadPerSec = velocityRpm * radiansPerTurn / 60;
+    inputs.currentAmps = currentAmps;
     inputs.appliedVolts = output.value();
   }
 

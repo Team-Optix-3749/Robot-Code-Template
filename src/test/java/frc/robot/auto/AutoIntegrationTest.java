@@ -1,18 +1,17 @@
 package frc.robot.auto;
 
-import static edu.wpi.first.units.Units.RadiansPerSecond;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.wpilib.units.Units.RadiansPerSecond;
 
 import choreo.Choreo;
 import choreo.auto.AutoTrajectory;
 import choreo.trajectory.SwerveSample;
-import edu.wpi.first.hal.AllianceStationID;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.wpilibj2.command.Commands;
 import frc.robot.Robot;
 import frc.robot.config.RuntimeConfig.Mode;
-import frc.robot.config.SubsystemFactory;
+import frc.robot.subsystems.arm.Arm;
+import frc.robot.subsystems.drive.Drive;
+import frc.robot.subsystems.elevator.Elevator;
+import frc.robot.subsystems.roller.Roller;
 import frc.robot.testing.FakeRobot;
 import frc.robot.testing.RobotTestBase;
 import frc.robot.testing.TrajectoryFixtures;
@@ -23,14 +22,18 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.wpilib.command2.Commands;
+import org.wpilib.hardware.hal.AllianceStationID;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Translation2d;
 
 class AutoIntegrationTest extends RobotTestBase {
   private void simulatedRobot() {
-    Robot.drive = track(SubsystemFactory.drive(Mode.SIM));
-    Robot.roller = track(SubsystemFactory.roller("Example", 20, false, Mode.SIM));
-    Robot.feeder = track(SubsystemFactory.roller("Feeder", 21, false, Mode.SIM));
-    Robot.elevator = track(SubsystemFactory.elevator(Mode.SIM));
-    Robot.arm = track(SubsystemFactory.arm(Mode.SIM));
+    Robot.drive = track(new Drive(Mode.SIM));
+    Robot.roller = track(new Roller("Example", 20, false, Mode.SIM));
+    Robot.feeder = track(new Roller("Feeder", 21, false, Mode.SIM));
+    Robot.elevator = track(new Elevator(Mode.SIM));
+    Robot.arm = track(new Arm(Mode.SIM));
   }
 
   private void runToEnd(AutoRoutineCommand command) {
@@ -42,7 +45,7 @@ class AutoIntegrationTest extends RobotTestBase {
   }
 
   @ParameterizedTest
-  @CsvSource({"Blue1,false", "Red1,true"})
+  @CsvSource({"BLUE_1,false", "RED_1,true"})
   void sweepNFillUsesNativeEventsAndSettlesOnBothAlliances(
       AllianceStationID alliance, boolean flipped) throws Exception {
     simulatedRobot();
@@ -85,7 +88,7 @@ class AutoIntegrationTest extends RobotTestBase {
   }
 
   @ParameterizedTest
-  @CsvSource({"Blue1,false", "Red1,true"})
+  @CsvSource({"BLUE_1,false", "RED_1,true"})
   void straightCompletesOnBothAlliances(AllianceStationID alliance, boolean flipped) {
     simulatedRobot();
     enableAuto(alliance);
@@ -101,7 +104,7 @@ class AutoIntegrationTest extends RobotTestBase {
   }
 
   @ParameterizedTest
-  @CsvSource({"Blue1,true,A", "Blue1,false,B", "Red1,true,A", "Red1,false,B"})
+  @CsvSource({"BLUE_1,true,A", "BLUE_1,false,B", "RED_1,true,A", "RED_1,false,B"})
   void endpointRecoveryPrecedesOneTimeBranchDecision(
       AllianceStationID alliance, boolean chooseA, String expected) {
     simulatedRobot();
@@ -172,7 +175,7 @@ class AutoIntegrationTest extends RobotTestBase {
   @Test
   void failedRecoveryDoesNotFireArrivalOrAdvanceBranch() {
     track(new FakeRobot());
-    enableAuto(AllianceStationID.Blue1);
+    enableAuto(AllianceStationID.BLUE_1);
     tick();
     var auto = new AutoRoutineCommand("Cannot reach checkpoint");
     var path = auto.trajectory(TrajectoryFixtures.stationary("Unreachable", 0.5, 0));
@@ -190,7 +193,7 @@ class AutoIntegrationTest extends RobotTestBase {
   @Test
   void nativeSplitLoadingAndSpatialTriggersRemainAvailable() {
     simulatedRobot();
-    enableAuto(AllianceStationID.Blue1);
+    enableAuto(AllianceStationID.BLUE_1);
     tick();
     var auto = new AutoRoutineCommand("Native split and spatial triggers");
     AutoTrajectory path = auto.trajectory("ExampleStraight", 0);

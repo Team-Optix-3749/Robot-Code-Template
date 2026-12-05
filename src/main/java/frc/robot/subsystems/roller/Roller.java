@@ -1,18 +1,18 @@
 package frc.robot.subsystems.roller;
 
-import static edu.wpi.first.units.Units.RadiansPerSecond;
-import static edu.wpi.first.units.Units.Volts;
+import static org.wpilib.units.Units.RadiansPerSecond;
+import static org.wpilib.units.Units.Volts;
 
-import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.units.measure.AngularVelocity;
-import edu.wpi.first.units.measure.Voltage;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.config.RuntimeConfig;
 import frc.robot.utils.MiscUtils;
 import frc.robot.utils.TunableInput;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.math.controller.PIDController;
+import org.wpilib.units.measure.AngularVelocity;
+import org.wpilib.units.measure.Voltage;
 
 /** Canonical continuous mechanism: modes, input cache, guarded output and command factories. */
 public final class Roller extends SubsystemBase implements AutoCloseable {
@@ -31,6 +31,18 @@ public final class Roller extends SubsystemBase implements AutoCloseable {
   private ControlMode mode = ControlMode.STOPPED;
   private double targetRadPerSec, requestedVolts, outputVolts;
   private String fault = "";
+
+  public Roller(String name, int canId, boolean enabled, RuntimeConfig.Mode runtimeMode) {
+    this(name, ioFor(canId, enabled, runtimeMode), runtimeMode);
+  }
+
+  private static RollerIO ioFor(int canId, boolean enabled, RuntimeConfig.Mode runtimeMode) {
+    return switch (runtimeMode) {
+      case REAL -> enabled ? new RollerIOSpark(canId) : new RollerIO() {};
+      case SIM -> new RollerIOSim();
+      case REPLAY -> new RollerIO() {};
+    };
+  }
 
   public Roller(String name, RollerIO io, RuntimeConfig.Mode runtimeMode) {
     this.io = io;
@@ -109,12 +121,11 @@ public final class Roller extends SubsystemBase implements AutoCloseable {
     return startEnd(() -> requestVelocity(velocity), this::stop).withName(getName() + " velocity");
   }
 
-  @Override
   public void periodic() {
     io.updateInputs(inputs);
     Logger.processInputs(path, inputs);
     kP.ifChanged(pid::setP);
-    if (DriverStation.isDisabled()) stop();
+    if (RobotState.isDisabled()) stop();
     else if (!isHealthy()) {
       stop();
       fault = "Invalid or unavailable motor feedback/configuration";

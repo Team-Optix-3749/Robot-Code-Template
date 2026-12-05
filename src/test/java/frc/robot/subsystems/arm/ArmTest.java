@@ -1,7 +1,7 @@
 package frc.robot.subsystems.arm;
 
-import static edu.wpi.first.units.Units.Radians;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.wpilib.units.Units.Radians;
 
 import frc.robot.config.RuntimeConfig.Mode;
 import frc.robot.testing.FakeArmIO;
@@ -82,21 +82,18 @@ class ArmTest extends RobotTestBase {
   }
 
   @Test
-  void interruptionAndDisableStopOutput() {
+  void disableStopsActivePositionRequest() {
     var io = new FakeArmIO();
     var arm = track(new Arm(io, Mode.SIM));
     enableTeleop();
     tick();
-    var command = arm.goalCommand(Arm.Goal.HIGH);
-    scheduler.schedule(command);
+    assertTrue(arm.requestGoal(Arm.Goal.HIGH));
     tick(20);
-    scheduler.cancel(command);
-    assertEquals(0, io.volts);
-    scheduler.schedule(command);
-    tick(20);
+    assertTrue(io.volts > 0);
     disable();
     tick();
     assertEquals(0, io.volts);
+    assertEquals(Arm.ControlMode.STOPPED, arm.getControlMode());
   }
 
   @Test

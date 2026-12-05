@@ -1,10 +1,8 @@
 package frc.robot.config;
 
-import edu.wpi.first.math.geometry.Translation2d;
+import org.wpilib.math.geometry.Translation2d;
 
-/**
- * Generic square REV/CANcoder swerve. None of these example calibrations are hardware-qualified.
- */
+/** Generic square REV/CANcoder swerve with unqualified example calibrations. */
 public final class DriveConstants {
   private DriveConstants() {}
 

@@ -1,16 +1,18 @@
 package frc.robot.testing;
 
-import edu.wpi.first.hal.AllianceStationID;
-import edu.wpi.first.hal.HAL;
-import edu.wpi.first.wpilibj.simulation.DriverStationSim;
-import edu.wpi.first.wpilibj.simulation.SimHooks;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.robot.Robot;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.driverstation.internal.DriverStationBackend;
+import org.wpilib.hardware.hal.AllianceStationID;
+import org.wpilib.hardware.hal.HAL;
+import org.wpilib.hardware.hal.RobotMode;
+import org.wpilib.simulation.DriverStationSim;
+import org.wpilib.simulation.SimHooks;
 
 /** Real scheduler, deterministic 20ms time. Never call a subsystem periodic twice per tick. */
 public abstract class RobotTestBase {
@@ -19,7 +21,8 @@ public abstract class RobotTestBase {
 
   @BeforeAll
   static void initializeHal() {
-    if (!HAL.initialize(500, 0)) throw new IllegalStateException("HAL initialization failed");
+    if (!HAL.initialize()) throw new IllegalStateException("HAL initialization failed");
+    DriverStationBackend.observeUserProgramStarting();
   }
 
   @BeforeEach
@@ -35,8 +38,8 @@ public abstract class RobotTestBase {
     clearGlobals();
     DriverStationSim.resetData();
     DriverStationSim.setDsAttached(true);
-    DriverStationSim.setAllianceStationId(AllianceStationID.Blue1);
-    DriverStationSim.setEnabled(false);
+    DriverStationSim.setAllianceStationId(AllianceStationID.BLUE_1);
+    DriverStationSim.setRobotMode(RobotMode.TELEOPERATED);
     DriverStationSim.notifyNewData();
   }
 
@@ -46,14 +49,14 @@ public abstract class RobotTestBase {
   }
 
   protected void enableTeleop() {
-    DriverStationSim.setAutonomous(false);
+    DriverStationSim.setRobotMode(RobotMode.TELEOPERATED);
     DriverStationSim.setEnabled(true);
     DriverStationSim.notifyNewData();
   }
 
   protected void enableAuto(AllianceStationID alliance) {
     DriverStationSim.setAllianceStationId(alliance);
-    DriverStationSim.setAutonomous(true);
+    DriverStationSim.setRobotMode(RobotMode.AUTONOMOUS);
     DriverStationSim.setEnabled(true);
     DriverStationSim.notifyNewData();
   }

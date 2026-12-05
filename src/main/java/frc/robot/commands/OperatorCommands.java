@@ -1,15 +1,15 @@
 package frc.robot.commands;
 
-import static edu.wpi.first.units.Units.RadiansPerSecond;
+import static org.wpilib.units.Units.RadiansPerSecond;
 
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
 import frc.robot.Robot;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
 
-/** Factories only: never construct a static command before Robot.* has been assigned. */
-public final class ExampleActions {
-  private ExampleActions() {}
+/** Operator commands only: never construct a static command before Robot.* has been assigned. */
+public final class OperatorCommands {
+  private OperatorCommands() {}
 
   public static Command forceFeed() {
     return Commands.startEnd(
@@ -27,6 +27,6 @@ public final class ExampleActions {
 
   public static Command stopAll() {
     return Commands.runOnce(
-        Robot::stopAll, Robot.actuators().toArray(edu.wpi.first.wpilibj2.command.Subsystem[]::new));
+        Robot::stopAll, Robot.actuators().toArray(org.wpilib.command2.Subsystem[]::new));
   }
 }

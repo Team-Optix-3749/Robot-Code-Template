@@ -62,6 +62,10 @@ All real device-group flags default to false. Do not enable everything at once.
 - On blocks, verify FL/FR/BL/BR mapping, wheel/steering sign, gyro axes and module zero.
 - Verify actual brake/coast changes reach the motors and failures are reported.
 - At low speed, check robot-relative and field-relative driving, odometry distance/heading, pose reset and disable.
+- Measure the drained odometry sample spacing in a real log (`Drive/Odometry/Samples` timestamps) and the dropped-row count (`Drive/Odometry/DroppedSamples`, plus the per-tick `Drive/OdometrySampleCount`); confirm the spacing is near the configured 100 Hz capture and that dropped rows stay at zero for a healthy run.
+- Watch CAN load for the drive and mechanism buses during the same run, and record it.
+- Disconnect and reset each encoder and the gyro in turn; verify the fault appears, outputs stop and the pose is not silently corrupted. A reset can require re-reference or an explicit pose reset even when communication recovers.
+- Measure pose error against a surveyed point before and after the reset so later arrival checks have a baseline.
 - Confirm the current field layout, measured camera transforms, PhotonVision versions, timestamps and rejection reasons.
 - Verify camera disconnect/staleness, implausible poses and time skew do not corrupt estimation.
 - Collect a real log and replay it. Inspect inputs, odometry, reference state and intended output differences—not merely that the program exits successfully.
@@ -69,7 +73,7 @@ All real device-group flags default to false. Do not enable everything at once.
 ### 6. Autonomous on clear field
 
 - Start with a short generated route for the actual robot constraints; the analytic demo is desktop-only.
-- Check chooser status, declared budgets, start pose and alliance before enabling.
+- Check the selected routine name, declared budgets, start pose and alliance before enabling.
 - Test path joins, native marker ordering/ownership, readiness failures, automatic bounded recovery, measured endpoint settle, branch evaluation after arrival, and mode-transition cleanup.
 - Configure PathPlanner with the actual field/clearance and measured robot model. Test navigate/align/stop, nearby targets, blocked/unreachable targets, planner wait timeout, both target coordinate conventions and replay. Set `NavigationConfig.HARDWARE_QUALIFIED` only after physical checks; the default is false.
 - Test both alliances and repeat from measured starting-pose variation.
@@ -83,25 +87,18 @@ Copy this into the PR, issue or team notebook; do not create another required ap
 Date / robot / operators:
 Source SHA + dirty state:
 Configuration/calibration changes:
-Subsystem or autonomous + qualification status:
+Subsystem or autonomous routine:
 Tests/build result:
 Physical setup and safety observer:
 Alliance and starting pose (autonomous):
 Checks actually completed:
-Observed result and log path:
+Observed result and log path (`/home/systemcore/logs`, separate `.revlog`):
 Still unverified / known limitations:
 Reviewer / next action:
 Successful deploy confirmed? SHA on robot:
 ```
 
-Autonomous statuses:
-
-- **DRAFT:** authored but incomplete/unqualified.
-- **SIM_TESTED:** automated path/control/logic tests passed; no physical claim.
-- **HARDWARE_TESTED:** passed documented tests on the physical robot/configuration.
-- **COMPETITION_APPROVED:** controls lead/driver representative explicitly approved the recorded version after repeatable complete runs.
-
-Change status back when geometry, calibration, critical mechanism behavior or constraints invalidate prior evidence.
+Record what was actually completed and what remains unverified. A routine name is not a qualification status; physical evidence lives in this record, not in the chooser. Change the record when geometry, calibration, critical mechanism behavior or constraints invalidate prior evidence.
 
 ## At an event
 

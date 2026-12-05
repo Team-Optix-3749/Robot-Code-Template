@@ -2,8 +2,12 @@ package frc.robot.config;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.arm.ArmConstants;
+import frc.robot.subsystems.drive.Drive;
+import frc.robot.subsystems.elevator.Elevator;
 import frc.robot.subsystems.elevator.ElevatorConstants;
+import frc.robot.subsystems.roller.Roller;
 import frc.robot.subsystems.roller.RollerConstants;
 import frc.robot.testing.RobotTestBase;
 import org.junit.jupiter.api.Test;
@@ -27,10 +31,10 @@ class ExecutionModeTest extends RobotTestBase {
 
   @Test
   void noOpReplayIoDoesNotInventHealthySimulationInputs() {
-    var drive = track(SubsystemFactory.drive(RuntimeConfig.Mode.REPLAY));
-    var roller = track(SubsystemFactory.roller("Replay", 20, true, RuntimeConfig.Mode.REPLAY));
-    var elevator = track(SubsystemFactory.elevator(RuntimeConfig.Mode.REPLAY));
-    var arm = track(SubsystemFactory.arm(RuntimeConfig.Mode.REPLAY));
+    var drive = track(new Drive(RuntimeConfig.Mode.REPLAY));
+    var roller = track(new Roller("Replay", 20, true, RuntimeConfig.Mode.REPLAY));
+    var elevator = track(new Elevator(RuntimeConfig.Mode.REPLAY));
+    var arm = track(new Arm(RuntimeConfig.Mode.REPLAY));
     enableTeleop();
     tick(10);
     assertFalse(drive.isHealthy());

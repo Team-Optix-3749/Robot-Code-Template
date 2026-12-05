@@ -1,15 +1,6 @@
 package frc.robot.subsystems.vision;
 
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.VecBuilder;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import frc.robot.config.RuntimeConfig;
 import frc.robot.config.VisionConfig;
 import frc.robot.config.VisionConfig.CameraConfig;
 import frc.robot.subsystems.vision.VisionIO.PoseObservation;
@@ -17,8 +8,19 @@ import frc.robot.subsystems.vision.VisionIO.PoseObservationType;
 import frc.robot.utils.MiscUtils;
 import java.util.ArrayList;
 import java.util.Optional;
+import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
 import org.photonvision.PhotonVersion;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+import org.wpilib.system.Timer;
+import org.wpilib.util.Alert;
+import org.wpilib.util.Alert.Level;
 
 /** Logged observations, explicit rejection reasons, camera health and uncertainty-based fusion. */
 public final class Vision extends SubsystemBase implements AutoCloseable {
@@ -34,6 +36,23 @@ public final class Vision extends SubsystemBase implements AutoCloseable {
   private final VisionConsumer consumer;
   private boolean enabled = true;
 
+  public Vision(RuntimeConfig.Mode mode, VisionConsumer consumer, Supplier<Pose2d> groundTruth) {
+    this(consumer, VisionConfig.ENABLED_CAMERAS, ioFor(mode, groundTruth));
+  }
+
+  private static VisionIO[] ioFor(RuntimeConfig.Mode mode, Supplier<Pose2d> groundTruth) {
+    VisionIO[] io = new VisionIO[VisionConfig.ENABLED_CAMERAS.length];
+    for (int i = 0; i < io.length; i++) {
+      io[i] =
+          switch (mode) {
+            case REAL -> new PhotonVisionIO(VisionConfig.ENABLED_CAMERAS[i]);
+            case SIM -> new PhotonVisionIOSim(VisionConfig.ENABLED_CAMERAS[i], groundTruth);
+            case REPLAY -> new VisionIO() {};
+          };
+    }
+    return io;
+  }
+
   public Vision(VisionConsumer consumer, CameraConfig[] configs, VisionIO... io) {
     if (configs.length != io.length) throw new IllegalArgumentException("Camera/IO count mismatch");
     this.consumer = consumer;
@@ -45,10 +64,9 @@ public final class Vision extends SubsystemBase implements AutoCloseable {
       inputs[i] = new VisionInputsAutoLogged();
       healthAlerts[i] =
           new Alert(
-              "Camera "
-                  + configs[i].name()
-                  + ": disconnected, stale, out of sync or version mismatch",
-              AlertType.kWarning);
+              "Camera " + configs[i].name(),
+              "Disconnected, stale, out of sync or version mismatch",
+              Level.MEDIUM);
     }
   }
 

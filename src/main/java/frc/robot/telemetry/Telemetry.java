@@ -1,6 +1,6 @@
 package frc.robot.telemetry;
 
-import edu.wpi.first.wpilibj.PowerDistribution.ModuleType;
+import com.revrobotics.util.StatusLogger;
 import frc.robot.BuildConstants;
 import frc.robot.config.RobotHardware;
 import frc.robot.config.RuntimeConfig;
@@ -14,13 +14,13 @@ import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.NT4Publisher;
 import org.littletonrobotics.junction.wpilog.WPILOGReader;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
-import org.littletonrobotics.urcl.URCL;
+import org.wpilib.hardware.power.PowerDistribution.ModuleType;
 
-/**
- * The logger is a process-wide service. Start it once, before constructing hardware or commands.
- */
+/** Process-wide logger service; start it once before constructing hardware or commands. */
 public final class Telemetry {
   private Telemetry() {}
+
+  private static boolean revLoggingStarted;
 
   public static void start(LoggedRobot robot, RuntimeConfig.Mode mode) {
     Logger.recordMetadata("ProjectName", "Optix FRC Template");
@@ -33,11 +33,19 @@ public final class Telemetry {
     Logger.recordMetadata("ConfigurationStatus", "EXAMPLE / NOT HARDWARE QUALIFIED");
     switch (mode) {
       case REAL -> {
-        Logger.addDataReceiver(new WPILOGWriter("/home/lvuser/logs"));
+        Logger.addDataReceiver(new WPILOGWriter("/home/systemcore/logs"));
         Logger.addDataReceiver(new NT4Publisher());
-        Logger.registerURCL(URCL.startExternal());
+        if (RobotHardware.DRIVE_ENABLED
+            || RobotHardware.ROLLER_ENABLED
+            || RobotHardware.FEEDER_ENABLED
+            || RobotHardware.ELEVATOR_ENABLED
+            || RobotHardware.ARM_ENABLED) {
+          StatusLogger.start();
+          revLoggingStarted = true;
+        }
         if (RobotHardware.POWER_DISTRIBUTION_ENABLED)
-          LoggedPowerDistribution.getInstance(RobotHardware.PDH_ID, ModuleType.kRev);
+          LoggedPowerDistribution.getInstance(
+              RobotHardware.MECHANISM_CAN_PORT.value, RobotHardware.PDH_ID, ModuleType.REV);
       }
       case SIM -> {
         String directory = System.getProperty("logDirectory", "logs");
@@ -65,6 +73,13 @@ public final class Telemetry {
       }
     }
     Logger.start();
+  }
+
+  public static void stopRevLogging() {
+    if (revLoggingStarted) {
+      StatusLogger.stop();
+      revLoggingStarted = false;
+    }
   }
 
   private static void createDirectory(Path path) {

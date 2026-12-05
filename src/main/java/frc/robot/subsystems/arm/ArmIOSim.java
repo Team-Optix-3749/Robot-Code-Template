@@ -1,9 +1,9 @@
 package frc.robot.subsystems.arm;
 
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.wpilibj.simulation.SingleJointedArmSim;
 import frc.robot.config.RuntimeConfig;
 import frc.robot.utils.MiscUtils;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.simulation.SingleJointedArmSim;
 
 public final class ArmIOSim implements ArmIO {
   private final SingleJointedArmSim sim =
@@ -28,9 +28,9 @@ public final class ArmIOSim implements ArmIO {
   public void updateInputs(ArmInputs inputs) {
     sim.update(RuntimeConfig.LOOP_SECONDS);
     inputs.connected = inputs.configured = inputs.absoluteValid = true;
-    inputs.positionRad = sim.getAngleRads();
-    inputs.velocityRadPerSec = sim.getVelocityRadPerSec();
+    inputs.positionRad = sim.getAngle();
+    inputs.velocityRadPerSec = sim.getVelocity();
     inputs.appliedVolts = volts;
-    inputs.currentAmps = Math.abs(sim.getCurrentDrawAmps());
+    inputs.currentAmps = Math.abs(sim.getCurrentDraw());
   }
 }

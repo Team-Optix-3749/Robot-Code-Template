@@ -2,9 +2,7 @@ package frc.robot.testing;
 
 import frc.robot.subsystems.roller.RollerIO;
 
-/**
- * Fake IO supplies measurements and captures requests; it does not pretend to be a physics model.
- */
+/** Supplies measurements and captures requests without modeling physics. */
 public final class FakeRollerIO implements RollerIO {
   public boolean connected = true, configured = true;
   public double position, velocity, current, volts;

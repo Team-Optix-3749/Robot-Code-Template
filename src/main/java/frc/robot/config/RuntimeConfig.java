@@ -1,6 +1,6 @@
 package frc.robot.config;
 
-import edu.wpi.first.wpilibj.RobotBase;
+import org.wpilib.framework.RobotBase;
 
 /** Execution mode is independent of hardware configuration. Replay uses real-robot gains. */
 public final class RuntimeConfig {

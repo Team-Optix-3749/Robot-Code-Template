@@ -22,7 +22,7 @@ public final class TrajectoryFixtures {
         name, List.of(sample(0, x, y, 0), sample(0.5, x, y, 0)), List.of(0), List.of());
   }
 
-  /** Extend the analytic straight demo in +X or +Y for distinct branch-motion tests. */
+  /** Extends the analytic straight demo in +X or +Y for branch-motion tests. */
   public static Trajectory<SwerveSample> branch(
       Trajectory<SwerveSample> straight, boolean vertical) {
     var samples =
@@ -46,9 +46,7 @@ public final class TrajectoryFixtures {
     return new Trajectory<>(vertical ? "B" : "A", samples, List.of(0), List.of());
   }
 
-  /**
-   * Parse a pinned export in test resources, without modifying Choreo's static deploy directory.
-   */
+  /** Parses a pinned export without modifying Choreo's static deploy directory. */
   public static Trajectory<SwerveSample> sweepNFill() throws Exception {
     try (var stream = TrajectoryFixtures.class.getResourceAsStream("/choreo/SweepNFill.traj")) {
       if (stream == null) throw new IllegalStateException("Missing sweep n fill fixture");

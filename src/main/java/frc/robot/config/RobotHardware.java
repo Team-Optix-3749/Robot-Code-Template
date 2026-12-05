@@ -1,8 +1,8 @@
 package frc.robot.config;
 
 /**
- * Deliberately uncommissioned. Enable a device group only after setting IDs, gearing, offsets,
- * current limits and testing polarity. Simulation does not depend on these enable flags.
+ * Uncommissioned example IDs; enable a device group only after verifying IDs, gearing, offsets,
+ * limits, and polarity (simulation ignores these flags).
  */
 public final class RobotHardware {
   private RobotHardware() {}
@@ -13,6 +13,10 @@ public final class RobotHardware {
   public static final boolean ELEVATOR_ENABLED = false;
   public static final boolean ARM_ENABLED = false;
   public static final boolean POWER_DISTRIBUTION_ENABLED = false;
+  public static final org.wpilib.hardware.bus.CANPort DRIVE_CAN_PORT =
+      org.wpilib.hardware.bus.CANPort.CAN_S0;
+  public static final org.wpilib.hardware.bus.CANPort MECHANISM_CAN_PORT =
+      org.wpilib.hardware.bus.CANPort.CAN_S0;
   public static final int PDH_ID = 1;
   public static final int PIGEON_ID = 41;
   // FL, FR, BL, BR. These are examples, not a hardware calibration.

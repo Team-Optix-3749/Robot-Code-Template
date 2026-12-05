@@ -1,6 +1,6 @@
 package frc.robot.auto;
 
-import edu.wpi.first.wpilibj2.command.Commands;
+import org.wpilib.command2.Commands;
 
 /** Ordinary command compositions and native Choreo triggers, not a second autonomous recipe DSL. */
 public final class Autos {

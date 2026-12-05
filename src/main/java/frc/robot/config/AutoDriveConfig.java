@@ -24,5 +24,4 @@ public final class AutoDriveConfig {
   // Shared start/end correction allowance per segment; not four seconds on every scheduler tick.
   public static final double CHECKPOINT_ALLOWANCE_S = RECOVERY_TIMEOUT_S + 0.5;
   public static final double MAX_PLANNED_DURATION_S = 19.5;
-  public static final int MAX_QUEUED_VISION_MEASUREMENTS = 128;
 }

@@ -5,9 +5,9 @@ import com.revrobotics.REVLibError;
 import com.revrobotics.ResetMode;
 import com.revrobotics.spark.SparkBase;
 import com.revrobotics.spark.config.SparkBaseConfig;
-import edu.wpi.first.wpilibj.DriverStation;
-import java.util.function.DoubleSupplier;
+import com.revrobotics.util.Signal;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.driverstation.DriverStationErrors;
 
 /** REV-only helpers, not a second motor-controller API. */
 public final class SparkUtils {
@@ -26,7 +26,7 @@ public final class SparkUtils {
     boolean ok = result == REVLibError.kOk;
     Logger.recordOutput("Hardware/Spark" + motor.getDeviceId() + "/Configured", ok);
     if (!ok)
-      DriverStation.reportError(
+      DriverStationErrors.reportError(
           "Spark " + motor.getDeviceId() + " configuration failed: " + result, false);
     return ok;
   }
@@ -49,26 +49,29 @@ public final class SparkUtils {
 
   public static Status readStatus(SparkBase motor) {
     var faults = motor.getFaults();
-    boolean faultsValid = motor.getLastError() == REVLibError.kOk;
     var warnings = motor.getWarnings();
+    if (!faults.isValid() || !warnings.isValid()) return new Status(0, 0, false, false, false);
+    var fault = faults.get();
+    var warning = warnings.get();
+    if (fault == null || warning == null) return new Status(0, 0, false, false, false);
     return new Status(
-        faults.rawBits,
-        warnings.rawBits,
-        warnings.sensor,
-        warnings.hasReset,
-        faultsValid && motor.getLastError() == REVLibError.kOk);
+        fault.rawBits,
+        warning.rawBits,
+        warning.sensor,
+        warning.hasReset,
+        motor.getLastError() == REVLibError.kOk);
   }
 
   /** Do not let a later successful getter hide an earlier failed bus-voltage read. */
   public static Reading readAppliedVoltage(SparkBase motor) {
-    Reading bus = read(motor, motor::getBusVoltage);
-    Reading duty = read(motor, motor::getAppliedOutput);
+    Reading bus = read(motor.getBusVoltage());
+    Reading duty = read(motor.getAppliedOutput());
     double volts = bus.value() * duty.value();
     return new Reading(volts, bus.valid() && duty.valid() && Double.isFinite(volts));
   }
 
-  public static Reading read(SparkBase motor, DoubleSupplier supplier) {
-    double value = supplier.getAsDouble();
-    return new Reading(value, motor.getLastError() == REVLibError.kOk && Double.isFinite(value));
+  public static Reading read(Signal<Double> signal) {
+    double value = signal.get(Double.NaN);
+    return new Reading(value, signal.isValid() && Double.isFinite(value));
   }
 }

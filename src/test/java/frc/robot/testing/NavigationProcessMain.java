@@ -1,22 +1,23 @@
 package frc.robot.testing;
 
-import edu.wpi.first.hal.AllianceStationID;
-import edu.wpi.first.hal.HAL;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.wpilibj.simulation.DriverStationSim;
-import edu.wpi.first.wpilibj.simulation.SimHooks;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.robot.Robot;
 import frc.robot.auto.Navigation;
 import frc.robot.commands.drive.DriveToPose;
 import frc.robot.config.RuntimeConfig;
-import frc.robot.config.SubsystemFactory;
+import frc.robot.subsystems.drive.Drive;
 import frc.robot.telemetry.Telemetry;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.hardware.hal.AllianceStationID;
+import org.wpilib.hardware.hal.HAL;
+import org.wpilib.hardware.hal.RobotMode;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.simulation.DriverStationSim;
+import org.wpilib.simulation.SimHooks;
 
 /** Fresh JVM with the REAL asynchronous LocalADStar in record, and no planner at all in replay. */
 public final class NavigationProcessMain {
@@ -30,11 +31,7 @@ public final class NavigationProcessMain {
     NavigationRobot() {
       mode = RuntimeConfig.mode();
       Telemetry.start(this, mode);
-    }
-
-    @Override
-    public void robotInit() {
-      Robot.drive = SubsystemFactory.drive(mode);
+      Robot.drive = new Drive(mode);
       navigation = new Navigation(mode);
     }
 
@@ -68,7 +65,7 @@ public final class NavigationProcessMain {
   }
 
   public static void main(String[] args) throws Exception {
-    if (!HAL.initialize(500, 0)) throw new IllegalStateException("HAL initialization failed");
+    if (!HAL.initialize()) throw new IllegalStateException("HAL initialization failed");
     if (args[0].equals("replay")) {
       System.setProperty("replay", "true");
       System.setProperty("replayLog", args[1]);
@@ -80,7 +77,7 @@ public final class NavigationProcessMain {
     }
     System.setProperty("logDirectory", args[1]);
     DriverStationSim.setDsAttached(true);
-    DriverStationSim.setAllianceStationId(AllianceStationID.Blue1);
+    DriverStationSim.setAllianceStationId(AllianceStationID.BLUE_1);
     DriverStationSim.notifyNewData();
     SimHooks.pauseTiming();
     var failure = new AtomicReference<Throwable>();
@@ -91,7 +88,7 @@ public final class NavigationProcessMain {
                 try {
                   SimHooks.waitForProgramStart();
                   ticks(10);
-                  DriverStationSim.setAutonomous(true);
+                  DriverStationSim.setRobotMode(RobotMode.AUTONOMOUS);
                   DriverStationSim.setEnabled(true);
                   ticks(650);
                   if (robot.result.get() != DriveToPose.Result.SUCCEEDED)

@@ -12,12 +12,14 @@ Use this example for a limited-travel, gravity-loaded linear position mechanism.
 - Tests: `src/test/java/frc/robot/subsystems/elevator/ElevatorTest.java`.
 
 ```java
-Robot.elevator.homeCommand(); // Scheduled action; interruptible by stop/reset/disable.
+Robot.elevator.homeCommand(); // Returns a command to bind or schedule; interruptible by stop/reset/disable.
 Robot.elevator.requestGoal(Elevator.Goal.HIGH); // False unless healthy and referenced.
 Robot.elevator.requestPosition(Meters.of(0.5));
 Robot.elevator.hold(); // Explicitly hold current trustworthy height.
 Robot.elevator.stop(); // Zero voltage. Does NOT promise to support the load.
 ```
+
+Requests are direct; there is no `goalCommand` wrapper. A command that owns the elevator issues a request, stays scheduled while it should hold, and stops on end. Coordinated arm + elevator movement is [`../../commands/actions/Stow.java`](../../commands/actions/Stow.java).
 
 Homing uses a bounded low-voltage request. Only a detected home switch with healthy feedback establishes `VERIFIED_HOME`. Timeout, sensor fault, cancellation and disable stop without assuming zero. Verify switch wiring/polarity physically; a DIO bit does not detect every unplugged/shorted failure.
 
@@ -32,6 +34,6 @@ boolean accepted = Robot.elevator.assumePosition(Meters.of(0), operatorConfirmed
 
 This records `MANUAL_ASSUMPTION`, never `VERIFIED_HOME`. There is deliberately no easy-to-trigger controller binding for this override. Add a clearly confirmed bring-up interaction if the team needs it. For two-sensor absolute reconstruction, use `seedReconstructedPosition` only after validating a unique healthy/time-aligned resolver result; see [the resolver guide](../../../../../../../docs/ABSOLUTE_POSITION.md).
 
-Directional limits block outward voltage but allow recovery into travel. With no reference, only bounded homing is allowed. A goal command holds while scheduled and stops on end; stopping at a high position can allow sag/backdrive. Validate brakes/restraint and disable behavior before installing a real load.
+Directional limits block outward voltage but allow recovery into travel. With no reference, only bounded homing is allowed. A scheduled command holds its requested position while active and stops on end; stopping at a high position can allow sag/backdrive. Validate brakes/restraint and disable behavior before installing a real load.
 
 Real IO is disabled by default. Configure drum radius, gearing, load, travel, current/voltage/homing limits, switch location/polarity and gains before enabling. Example constants are not engineering limits.

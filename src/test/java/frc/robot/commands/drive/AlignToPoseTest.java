@@ -2,21 +2,21 @@ package frc.robot.commands.drive;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.wpilibj2.command.Commands;
 import frc.robot.Robot;
 import frc.robot.config.RuntimeConfig.Mode;
-import frc.robot.config.SubsystemFactory;
+import frc.robot.subsystems.drive.Drive;
 import frc.robot.testing.FakeRobot;
 import frc.robot.testing.RobotTestBase;
 import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
+import org.wpilib.command2.Commands;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
 
 class AlignToPoseTest extends RobotTestBase {
   @Test
   void activelyRecoversPositionAndHeadingThenStopsUsingMeasuredArrival() {
-    Robot.drive = track(SubsystemFactory.drive(Mode.SIM));
+    Robot.drive = track(new Drive(Mode.SIM));
     enableTeleop();
     tick();
     assertTrue(Robot.drive.resetPose(new Pose2d(2, 2, Rotation2d.fromDegrees(179))));
@@ -26,7 +26,7 @@ class AlignToPoseTest extends RobotTestBase {
     scheduler.schedule(command);
     tick(10);
     assertTrue(scheduler.isScheduled(command));
-    assertTrue(Robot.drive.getChassisSpeeds().vxMetersPerSecond != 0);
+    assertTrue(Robot.drive.getChassisSpeeds().vx != 0);
     for (int i = 0; i < 250 && scheduler.isScheduled(command); i++) tick();
     assertEquals(AlignToPose.Result.SUCCEEDED, command.result(), failures.toString());
     assertTrue(target.getTranslation().getDistance(Robot.drive.getPose().getTranslation()) < 0.07);
@@ -35,10 +35,7 @@ class AlignToPoseTest extends RobotTestBase {
             < 0.06);
     tick(10);
     assertTrue(
-        Math.hypot(
-                Robot.drive.getChassisSpeeds().vxMetersPerSecond,
-                Robot.drive.getChassisSpeeds().vyMetersPerSecond)
-            < 0.12);
+        Math.hypot(Robot.drive.getChassisSpeeds().vx, Robot.drive.getChassisSpeeds().vy) < 0.12);
   }
 
   @Test

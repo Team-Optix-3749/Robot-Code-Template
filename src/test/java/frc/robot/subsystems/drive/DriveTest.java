@@ -2,13 +2,13 @@ package frc.robot.subsystems.drive;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import frc.robot.Robot;
 import frc.robot.testing.FakeRobot;
 import frc.robot.testing.RobotTestBase;
 import org.junit.jupiter.api.Test;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
 
 class DriveTest extends RobotTestBase {
   @Test
@@ -16,7 +16,7 @@ class DriveTest extends RobotTestBase {
     var fake = track(new FakeRobot());
     enableTeleop();
     tick();
-    Robot.drive.driveRobotRelative(new ChassisSpeeds(1, 0, 0));
+    Robot.drive.driveRobotRelative(new ChassisVelocities(1, 0, 0));
     tick();
     assertTrue(fake.modules[0].driveVolts > 0);
     disable();
@@ -35,7 +35,7 @@ class DriveTest extends RobotTestBase {
     var fake = track(new FakeRobot());
     enableTeleop();
     tick();
-    Robot.drive.driveRobotRelative(new ChassisSpeeds(0, 1, 0));
+    Robot.drive.driveRobotRelative(new ChassisVelocities(0, 1, 0));
     tick();
     assertTrue(
         Math.abs(fake.modules[0].turnVolts) > 1, "Cosine scaling must not erase the steering goal");
@@ -46,11 +46,11 @@ class DriveTest extends RobotTestBase {
     var fake = track(new FakeRobot());
     enableTeleop();
     tick();
-    Robot.drive.driveRobotRelative(new ChassisSpeeds(1, 0, 0));
+    Robot.drive.driveRobotRelative(new ChassisVelocities(1, 0, 0));
     tick();
-    assertFalse(Robot.drive.driveRobotRelative(new ChassisSpeeds(Double.NaN, 0, 0)));
+    assertFalse(Robot.drive.driveRobotRelative(new ChassisVelocities(Double.NaN, 0, 0)));
     assertEquals(0, fake.modules[0].driveVolts);
-    Robot.drive.driveRobotRelative(new ChassisSpeeds(1, 0, 0));
+    Robot.drive.driveRobotRelative(new ChassisVelocities(1, 0, 0));
     fake.modules[1].position = Double.NaN;
     tick();
     assertFalse(Robot.drive.isHealthy());
@@ -64,7 +64,7 @@ class DriveTest extends RobotTestBase {
     enableTeleop();
     tick();
     fake.modules[1].latency = 1;
-    Robot.drive.driveRobotRelative(new ChassisSpeeds(1, 0, 0));
+    Robot.drive.driveRobotRelative(new ChassisVelocities(1, 0, 0));
     tick();
     assertEquals(0, fake.modules[0].driveVolts);
     fake.modules[1].latency = 0;
@@ -89,7 +89,7 @@ class DriveTest extends RobotTestBase {
     var fake = track(new FakeRobot());
     enableTeleop();
     tick();
-    Robot.drive.driveRobotRelative(new ChassisSpeeds(1, 0, 0));
+    Robot.drive.driveRobotRelative(new ChassisVelocities(1, 0, 0));
     tick();
     fake.modules[2].resetDetected = true;
     tick();

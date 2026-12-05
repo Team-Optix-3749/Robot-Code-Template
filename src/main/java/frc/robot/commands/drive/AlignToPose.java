@@ -1,13 +1,5 @@
 package frc.robot.commands.drive;
 
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.controller.ProfiledPIDController;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.trajectory.TrapezoidProfile;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.Robot;
 import frc.robot.config.AutoDriveConfig;
 import frc.robot.subsystems.drive.Drive;
@@ -16,6 +8,13 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.Command;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.math.controller.ProfiledPIDController;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.trajectory.TrapezoidProfile;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.system.Timer;
 
 /** Active, bounded local recovery, not a waitUntil(pose). Does not navigate around obstacles. */
 public final class AlignToPose extends Command {
@@ -71,17 +70,17 @@ public final class AlignToPose extends Command {
       return;
     }
     var pose = drive.getPose();
-    var speed = ChassisSpeeds.fromRobotRelativeSpeeds(drive.getChassisSpeeds(), pose.getRotation());
-    x.reset(pose.getX(), speed.vxMetersPerSecond);
-    y.reset(pose.getY(), speed.vyMetersPerSecond);
-    heading.reset(pose.getRotation().getRadians(), speed.omegaRadiansPerSecond);
+    var speed = drive.getChassisSpeeds().toFieldRelative(pose.getRotation());
+    x.reset(pose.getX(), speed.vx);
+    y.reset(pose.getY(), speed.vy);
+    heading.reset(pose.getRotation().getRadians(), speed.omega);
     checkCorridor();
   }
 
   @Override
   public void execute() {
     if (result != Result.RUNNING) return;
-    if (!healthy() || DriverStation.isDisabled()) {
+    if (!healthy() || RobotState.isDisabled()) {
       fault("Alignment lost healthy/enabled drivetrain feedback");
       return;
     }
@@ -95,9 +94,8 @@ public final class AlignToPose extends Command {
     boolean arrived =
         error <= AutoDriveConfig.POSITION_TOLERANCE_M
             && angleError <= AutoDriveConfig.HEADING_TOLERANCE_RAD
-            && Math.hypot(speed.vxMetersPerSecond, speed.vyMetersPerSecond)
-                <= AutoDriveConfig.STOP_SPEED_MPS
-            && Math.abs(speed.omegaRadiansPerSecond) <= AutoDriveConfig.STOP_OMEGA_RADPS;
+            && Math.hypot(speed.vx, speed.vy) <= AutoDriveConfig.STOP_SPEED_MPS
+            && Math.abs(speed.omega) <= AutoDriveConfig.STOP_OMEGA_RADPS;
     double now = Timer.getTimestamp();
     if (arrived) {
       if (Double.isNaN(settledSince)) settledSince = now;
@@ -123,8 +121,7 @@ public final class AlignToPose extends Command {
     if (!drive.driveFieldRelative(
         vx * scale,
         vy * scale,
-        MathUtil.clamp(
-            omega, -AutoDriveConfig.LOCAL_OMEGA_RADPS, AutoDriveConfig.LOCAL_OMEGA_RADPS)))
+        Math.clamp(omega, -AutoDriveConfig.LOCAL_OMEGA_RADPS, AutoDriveConfig.LOCAL_OMEGA_RADPS)))
       fault("Alignment output rejected");
     log(error, angleError);
   }
@@ -142,9 +139,9 @@ public final class AlignToPose extends Command {
     var speed = drive.getChassisSpeeds();
     return drive.isHealthy()
         && HolonomicAutoController.isFinite(drive.getPose())
-        && Double.isFinite(speed.vxMetersPerSecond)
-        && Double.isFinite(speed.vyMetersPerSecond)
-        && Double.isFinite(speed.omegaRadiansPerSecond);
+        && Double.isFinite(speed.vx)
+        && Double.isFinite(speed.vy)
+        && Double.isFinite(speed.omega);
   }
 
   private void fault(String reason) {

@@ -1,8 +1,8 @@
 package frc.robot.config;
 
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.apriltag.AprilTagFields;
-import edu.wpi.first.math.geometry.Transform3d;
+import org.wpilib.fields.Field;
+import org.wpilib.fields.Fields;
+import org.wpilib.math.geometry.Transform3d;
 
 /** Select the current field and measured camera transforms; no camera is enabled by default. */
 public final class VisionConfig {
@@ -19,8 +19,7 @@ public final class VisionConfig {
   }
 
   public static final CameraConfig[] ENABLED_CAMERAS = {};
-  public static final AprilTagFieldLayout APRILTAG_FIELD =
-      AprilTagFieldLayout.loadField(AprilTagFields.k2026RebuiltWelded);
+  public static final Field APRILTAG_FIELD = Fields.FRC_2026_REBUILT_WELDED.loadField();
 
   public static final class Rejection {
     public static final double MAX_SINGLE_TAG_AMBIGUITY = 0.3;

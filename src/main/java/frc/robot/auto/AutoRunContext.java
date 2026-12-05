@@ -1,8 +1,10 @@
 package frc.robot.auto;
 
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.Timer;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.system.Timer;
 
 /** Per-run state. A failed action cannot silently advance to another action. */
 public final class AutoRunContext {
@@ -32,8 +34,8 @@ public final class AutoRunContext {
     failure = "";
     step = "Preparing";
     timer.restart();
-    var alliance = DriverStation.getAlliance();
-    flipped = alliance.orElse(DriverStation.Alliance.Blue) == DriverStation.Alliance.Red;
+    var alliance = MatchState.getAlliance();
+    flipped = alliance.orElse(Alliance.BLUE) == Alliance.RED;
     if (alliance.isEmpty()) fail("Alliance is unknown; refusing to guess a field side");
     log();
   }
@@ -47,7 +49,7 @@ public final class AutoRunContext {
     if (!failure.isEmpty()) return;
     failure = reason;
     result = Result.FAILED;
-    DriverStation.reportWarning("Auto " + name + ": " + reason, false);
+    DriverStationErrors.reportWarning("Auto " + name + ": " + reason, false);
     log();
   }
 

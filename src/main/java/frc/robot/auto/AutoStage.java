@@ -1,9 +1,9 @@
 package frc.robot.auto;
 
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.WrapperCommand;
 import frc.robot.utils.MiscUtils;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.WrapperCommand;
+import org.wpilib.system.Timer;
 
 /** A failed/timed-out stage blocks its sequence until the session cancels it; never advances. */
 final class AutoStage extends WrapperCommand {

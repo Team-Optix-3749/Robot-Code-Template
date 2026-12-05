@@ -4,12 +4,6 @@ import choreo.auto.AutoFactory;
 import choreo.auto.AutoRoutine;
 import choreo.auto.AutoTrajectory;
 import choreo.trajectory.SwerveSample;
-import choreo.util.ChoreoAllianceFlipUtil;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.WrapperCommand;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.robot.Robot;
 import frc.robot.commands.drive.AlignToPose;
 import frc.robot.config.AutoDriveConfig;
@@ -18,12 +12,15 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.WrapperCommand;
+import org.wpilib.command2.button.Trigger;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
 
-/**
- * Small lifetime/safety boundary around a native Choreo event loop. Native commands own their own
- * requirements; this supervisor deliberately does NOT claim their actuators or run their
- * lifecycles. Construct/validate while disabled; each prepared session may be run once.
- */
+/** Single-use supervisor: children own their subsystems; this command owns only their lifetime. */
 public final class AutoRoutineCommand extends Command {
   private final AutoRunContext context;
   private final AutoFactory factory;
@@ -36,7 +33,6 @@ public final class AutoRoutineCommand extends Command {
   public AutoRoutineCommand(String name) {
     if (name == null || name.isBlank()) throw new IllegalArgumentException("Routine name required");
     context = new AutoRunContext(name);
-    ChoreoAllianceFlipUtil.setYear(2026);
     factory =
         new AutoFactory(
             Robot.drive::getPose,
@@ -110,10 +106,7 @@ public final class AutoRoutineCommand extends Command {
             () -> path.getInitialPose().isPresent()));
   }
 
-  /**
-   * Default stop-to-stop segment: active start correction, native playback, active endpoint
-   * recovery.
-   */
+  /** Align at the segment start, play the path, then align and settle at the endpoint. */
   public Command followAndSettle(AutoTrajectory path) {
     arrivals.put(path, false);
     return action(
@@ -160,9 +153,7 @@ public final class AutoRoutineCommand extends Command {
     return new AutoStage(context, label, deadlineSeconds, command);
   }
 
-  /**
-   * Mark the successful terminal step explicitly; idle gaps between native events are not success.
-   */
+  /** Marks successful completion; idle gaps between events are not success. */
   public Command finish() {
     return action("Complete", 0.1, Commands.runOnce(() -> complete = true));
   }
@@ -183,8 +174,8 @@ public final class AutoRoutineCommand extends Command {
   }
 
   /**
-   * Use for EVERY independently trigger-scheduled action, including branch/arrival continuations.
-   * Nested commands use action() and standard WPILib compositions, not spawnCmd()/schedule().
+   * Independently scheduled actions are guarded; use action() for commands nested in WPILib
+   * compositions.
    */
   public Command own(Command command) {
     var guarded = action(command.getName(), AutoRunContext.MAX_SECONDS, command);
@@ -227,10 +218,9 @@ public final class AutoRoutineCommand extends Command {
   }
 
   private boolean canRun() {
-    if (!active || complete || context.failed() || !DriverStation.isAutonomousEnabled())
-      return false;
-    var alliance = DriverStation.getAlliance();
-    if (alliance.isEmpty() || (alliance.get() == DriverStation.Alliance.Red) != context.flipped()) {
+    if (!active || complete || context.failed() || !RobotState.isAutonomousEnabled()) return false;
+    var alliance = MatchState.getAlliance();
+    if (alliance.isEmpty() || (alliance.get() == Alliance.RED) != context.flipped()) {
       context.fail("Alliance changed or became unknown during autonomous");
       return false;
     }
@@ -270,7 +260,7 @@ public final class AutoRoutineCommand extends Command {
 
   @Override
   public boolean isFinished() {
-    return complete || context.failed() || !DriverStation.isAutonomousEnabled();
+    return complete || context.failed() || !RobotState.isAutonomousEnabled();
   }
 
   @Override
@@ -282,7 +272,7 @@ public final class AutoRoutineCommand extends Command {
       running.clear();
       routine.reset(); // Do not call kill(): native kill() cancels unrelated robot commands too.
       Robot.stopAll();
-      context.finish(interrupted || !complete || !DriverStation.isAutonomousEnabled());
+      context.finish(interrupted || !complete || !RobotState.isAutonomousEnabled());
     }
   }
 }
